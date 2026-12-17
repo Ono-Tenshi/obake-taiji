@@ -4663,10 +4663,21 @@ function fps(root) {
   for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { MG.fr[k] = { w: MG_META[k][0], h: MG_META[k][1], canvas: im }; if (--MG.left === 0) MG.ok = true; }; im.src = `hg/mg_${String(k).padStart(2, "0")}.webp`; }
   for (let k = 0; k < 5; k++) { const im = new Image(); im.onload = () => { if (--MG.left === 0) MG.ok = true; }; im.src = `hg/mxh_${k}.webp`; MG.xh[k] = im.src; }
   // ショットガン：もらったモーション画像（0：腰だめ／1〜6：撃ったあとポンプ／7〜9：構えていく途中／10：構えた／12・13：構えて撃った反動）
-  const SG_META = [[270,346],[223,351],[196,351],[169,339],[172,352],[168,353],[174,351],[156,328],[161,328],[161,331],[161,330],[156,329],[162,328],[171,333]];
+  const SG_META = [[300,356],[300,356],[300,356],[300,356],[300,356],[300,356],[300,356],[156,328],[161,328],[161,331],[161,330],[156,329],[162,328],[171,333]];
   const SGA = { fr: [], xh: [], left: 17, ok: false, at: -999, dur: 40 };
   for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { SGA.fr[k] = { w: SG_META[k][0], h: SG_META[k][1], canvas: im }; if (--SGA.left === 0) SGA.ok = true; }; im.src = `hg/sg_${String(k).padStart(2, "0")}.webp`; }
   for (let k = 0; k < 3; k++) { const im = new Image(); im.onload = () => { if (--SGA.left === 0) SGA.ok = true; }; im.src = `hg/sxh_${k}.webp`; SGA.xh[k] = im.src; }
+  // ガンテツのナイフ：もらったモーション画像（0：ふだん → 6：刃が立つ。こうげきで 0→6→0）と、横線だけの照準
+  const KN = { fr: [], xh: "", left: 8, ok: false }, KN_W = 245, KN_H = 197;
+  for (let k = 0; k < 7; k++) { const im = new Image(); im.onload = () => { KN.fr[k] = { w: KN_W, h: KN_H, canvas: im }; if (--KN.left === 0) KN.ok = true; }; im.src = `hg/kn_${String(k).padStart(2, "0")}.webp`; }
+  { const im = new Image(); im.onload = () => { if (--KN.left === 0) KN.ok = true; }; im.src = "hg/kxh_0.webp"; KN.xh = im.src; }
+  const knifeArt = () => KN.ok && arms[cur] && arms[cur].id === "knife";
+  function drawKnife(m, bobY) {
+    const p = knifeT > 0 ? 1 - knifeT / 18 : 0, sw = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
+    const k = Math.round(sw * 6), H = RH * .62 * (1 + sw * .12), W = H * KN_W / KN_H;   // こうげき：刃を立てながら、少し前（まんなか）へ突き出す
+    const cx = RW + 2 - W / 2 - sw * RW * .07, cy = RH + 2 - H / 2 - sw * RH * .05 + bobY;
+    blitArt(KN.fr[k], cx, cy, W, 0, false, m);
+  }
   const artGun = () => { const id = arms[cur] && arms[cur].id; return id === "pistol" && HG.ok ? "pistol" : id === "mg" && MG.ok ? "mg" : id === "sg" && SGA.ok ? "sg" : null; };
   let aimHold = false, aimTog = false, aimT = 0;   // aimHold：右クリック長押し（パソコン）／aimTog：構えボタン（スマホ）／aimT：0（腰だめ）〜13（構えた）
   const HG_LAST = 13, AIM_SPREAD = .045;   // 構えていないときのずれ（画面の幅に対する割合。近い敵には当たるくらい）
@@ -4723,13 +4734,14 @@ function fps(root) {
     const p = (frame - SGA.at) / SGA.dur, after = p >= 0 && p < 1;   // after：撃ったあと（ポンプ・反動）
     const hk = after ? 1 + Math.min(5, Math.floor(p * 6)) : 0;
     const ak = after && aimT >= HG_LAST ? (p < .25 ? 12 : p < .5 ? 13 : p < .75 ? 11 : 10) : 10;
-    drawRaise(SGA, hk, ak, SG_META[hk], SG_META[ak], { hipH: .82, adsH: .5, sight: .646, turn: .55, mx: .1, fr: .075 }, m, bobY, rl);
+    drawRaise(SGA, hk, ak, SG_META[hk], SG_META[ak], { hipH: .82, adsH: .5, sight: .646, turn: .55, mx: .217, fr: .075 }, m, bobY, rl);
   }
   // 照準：腰だめは広い十字、構えると点つき、構えて敵に重なると赤
   let xhKey = -1, xhOnFoe = false;
   function xhUpdate() {
-    const gun = artGun(), on = gun && (state === "play" || state === "pause") && chr !== "spec";
+    const gun = artGun(), kn = !gun && knifeArt(), on = (gun || kn) && (state === "play" || state === "pause") && chr !== "spec";
     root.classList.toggle("hg-xh", !!on); if (!on) return;
+    if (kn) { if (xhKey !== KN.xh) { xhKey = KN.xh; xhEl.src = KN.xh; xhEl.classList.remove("ads"); } xhEl.style.setProperty("--sp", "1"); return; }   // ナイフ：横線だけの照準
     if (frame % 3 === 0) { const px = RW / 2, py = RH / 2; xhOnFoe = aim().some(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot); }
     const ads = aiming(), src = gun === "mg" ? MG.xh[ads ? (xhOnFoe ? 4 : 3) : 0] : gun === "sg" ? SGA.xh[ads ? (xhOnFoe ? 2 : 1) : 0] : HG.xh[ads ? (xhOnFoe ? 2 : 1) : 0];   // どの銃も、ハンドガンと同じ（腰だめは白い十字、構えると点つき、構えて敵に重なると赤）
     if (src !== xhKey) { xhKey = src; xhEl.src = src; xhEl.classList.toggle("ads", ads); }
@@ -4745,6 +4757,7 @@ function fps(root) {
         if (orbiting() && knifeT > 0 && ART["ナイフ"]) { const p = 1 - knifeT / 18, sw = Math.sin(p * Math.PI); blitArt(ART["ナイフ"], RW * (.74 - sw * .3), RH * (.8 - sw * .1) + bobY, .3 * RW, -.05 - sw * 1.1, true, m); }
         return true;
       }   // ブーメランが飛んでいるあいだは手ぶら
+      if (id === "knife" && KN.ok) { drawKnife(m, bobY); return true; }
       const p = knifeT > 0 ? 1 - knifeT / 18 : 0, swing = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
       const vib = sawT > 0 ? (Math.random() - .5) * RW * .012 : 0, size = { knife: .3, shovel: .42, saw: .5, punch: .3, tackle: .36 }[id] * RW;
       if (id === "tackle") blitArt(a, RW * (.77 - swing * .2), RH * (.86 - swing * .2) + bobY, size * (1 + swing * .15), -1.45, false, m);   // 特攻隊：絵は反転しないで（親指が内側）回して、手首を右下に

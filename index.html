@@ -4671,15 +4671,15 @@ function fps(root) {
   const KN = { fr: [], xh: [], left: 9, ok: false }, KN_W = 245, KN_H = 197;
   for (let k = 0; k < 7; k++) { const im = new Image(); im.onload = () => { KN.fr[k] = { w: KN_W, h: KN_H, canvas: im }; if (--KN.left === 0) KN.ok = true; }; im.src = `hg/kn_${String(k).padStart(2, "0")}.webp`; }
   for (let k = 0; k < 2; k++) { const im = new Image(); im.onload = () => { if (--KN.left === 0) KN.ok = true; }; im.src = `hg/kxh_${k}.webp`; KN.xh[k] = im.src; }   // 0：白／1：赤（届く敵に重なっている）
-  // ボス戦でナイフを投げるモーション（0〜6：持ちかえて振りかぶる／7〜13：手をはなして飛んでいく）。そのあとは白い細い線で飛ぶ
-  const KT_META = [[247,333],[172,333],[178,333],[160,333],[155,333],[155,333],[161,333],[182,170],[183,170],[220,170],[145,170],[170,170],[170,170],[161,170]];
-  const KT = { fr: [], left: 14, ok: false };
-  for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { KT.fr[k] = { w: KT_META[k][0], h: KT_META[k][1], canvas: im }; if (--KT.left === 0) KT.ok = true; }; im.src = `hg/kt_${String(k).padStart(2, "0")}.webp`; }
-  const KT_D = [2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2], KT_IDX = KT_D.flatMap((d, i) => Array(d).fill(i)), KT_LEN = KT_IDX.length;
+  // ボス戦でナイフを投げるモーション（0〜6：持ちかえて振りかぶる／7〜13：横にかまえて手首を返す／14〜20：手をはなして飛んでいく）。そのあとは白い細い線で飛ぶ
+  const KT_META = [[247,333],[172,333],[178,333],[160,333],[155,333],[155,333],[161,333],[247,183],[244,183],[236,183],[218,183],[196,183],[196,183],[190,183],[182,170],[183,170],[220,170],[145,170],[170,170],[170,170],[161,170]];
+  const KT = { fr: [], left: 21, ok: false };
+  for (let k = 0; k < 21; k++) { const im = new Image(); im.onload = () => { KT.fr[k] = { w: KT_META[k][0], h: KT_META[k][1], canvas: im }; if (--KT.left === 0) KT.ok = true; }; im.src = `hg/kt_${String(k).padStart(2, "0")}.webp`; }
+  const KT_D = [2, 1, 2, 1, 2, 1, 1, 1, 2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2], KT_IDX = KT_D.flatMap((d, i) => Array(d).fill(i)), KT_LEN = KT_IDX.length;
   let kThrow = 0, kBack = 0;   // kThrow：投げるモーションの何コマ目か／kBack：投げたあと、次のナイフが下から出てくる
   function drawThrowArt(m) {
     const k = KT_IDX[Math.min(KT_LEN, kThrow) - 1], a = KT.fr[k];
-    const s3 = RH * .62 / 197, s1 = s3 * 1.2, fx = RW + 2 - 57 * s3, fy = RH + 2 - 123 * s3;   // 下の段の最初のこぶしの位置に、上の段の最後のこぶしを合わせる
+    const s3 = RH * .62 / 197, s1 = s3 * 1.2, fx = RW + 2 - 57 * s3, fy = RH + 2 - 123 * s3;   // 上の段は、下の段の最初のこぶしの位置にこぶしを合わせる（中段・下段は右下にぴったり）
     const s = k < 7 ? s1 : s3, X = k < 7 ? fx + 90 * s1 : RW + 2, Y = k < 7 ? fy + 270 * s1 : RH + 2, W = a.w * s, H = a.h * s;
     blitArt(a, X - W / 2, Y - H / 2, W, 0, false, m);
   }

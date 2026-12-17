@@ -140,6 +140,11 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps .chr-now #fcntxt small .tease{font-weight:400;font-size:inherit;color:#ffd23f}
 #fps .chr-now #fcntxt > span{color:#ff6b7a;font-size:15px}
 #fps .chr-now #fcntxt small{font-size:13px;line-height:1.6;opacity:.9}
+/* 武器の一覧（通常武器・特殊武器・特殊アイテム） */
+#fps .chr-now #fcntxt small.wlist{display:flex;flex-direction:column;gap:5px;font-size:15px;opacity:1}
+#fps .chr-now #fcntxt small.wlist .wl{color:#f2f2f2;font-size:inherit}
+#fps .chr-now #fcntxt small.wlist em{font-style:normal;color:#9fb0d0}
+@media (max-height:520px){#fps .chr-now #fcntxt small.wlist{font-size:12.5px;gap:2px}}
 #fps .chr-now #fcntxt .story{margin:2px 0 0;padding:6px 8px;border-left:3px solid #ffd23f;background:rgba(0,0,0,.35);font-size:12px;line-height:1.6;color:#e8e2d0;max-height:6.6em;overflow-y:auto}   /* キャラ説明（テスト用） */
 #fps .chr-now .cn-chg{align-self:flex-end;font-style:normal;font-size:14px;padding:6px 12px;background:#ffd23f;color:#111;box-shadow:2px 2px 0 #000}
 #fps .chr-now:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -674,7 +679,7 @@ function fps(root) {
         <div class="skip-list" id="fskiplist"></div><button type="button" id="fskipclose">もどる</button></div></div>
       <div class="chr-pick" id="fpick" hidden><div class="pick-box"><h3>キャラを選ぶ</h3>
       <div class="chr-sel" role="radiogroup" aria-label="キャラをえらぶ">
-        <button type="button" class="chr" data-chr="hunter" role="radio"><img class="pic" src="chara/hunter.webp" alt="" draggable="false"><b>ハンター</b><span>体力 ♥4</span><small>銃でたたかう。C で光のシールド（15秒、背中側を守る）<br>落とし物：マシンガン・ショットガン・光のシールド</small></button>
+        <button type="button" class="chr" data-chr="hunter" role="radio"><img class="pic" src="chara/hunter.webp" alt="" draggable="false"><b>ハンター</b><span>体力 ♥4</span><small class="wlist"><span class="wl"><em>通常武器：</em>ハンドガン</span><span class="wl"><em>特殊武器：</em>マシンガン・ショットガン</span><span class="wl"><em>特殊アイテム：</em>シールド</span></small></button>
         <button type="button" class="chr" data-chr="brute" role="radio"><img class="pic" src="chara/gantetsu.webp" alt="" draggable="false"><b>ガンテツ</b><span>体力 ♥8</span><small>近接武器だけでたたかう。X で必殺技（3回）。ボス戦では武器を投げられる<br>落とし物：スコップ（ブーメラン）・チェンソー</small></button>
         <button type="button" class="chr" data-chr="eng" role="radio"><img class="pic pic-eng" src="chara/engineer.webp" alt="" draggable="false"><b>エンジニア</b><span>体力 ♥5</span><small>自動で撃つタレットを置く（最初3個）。パンチは弱い。木箱をこわすとタレット＋1<br>落とし物：二連ガトリング・ヒーラー</small></button>
         <button type="button" class="chr locked" data-chr="tokko" role="radio"><b>？？？</b><span>ロック中</span><small>ガンテツで WAVE 15 をクリアすると解放</small></button>

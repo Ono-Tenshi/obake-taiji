@@ -4662,7 +4662,12 @@ function fps(root) {
   const MG = { fr: [], xh: [], left: 19, ok: false, shot: 0 };
   for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { MG.fr[k] = { w: MG_META[k][0], h: MG_META[k][1], canvas: im }; if (--MG.left === 0) MG.ok = true; }; im.src = `hg/mg_${String(k).padStart(2, "0")}.webp`; }
   for (let k = 0; k < 5; k++) { const im = new Image(); im.onload = () => { if (--MG.left === 0) MG.ok = true; }; im.src = `hg/mxh_${k}.webp`; MG.xh[k] = im.src; }
-  const artGun = () => { const id = arms[cur] && arms[cur].id; return id === "pistol" && HG.ok ? "pistol" : id === "mg" && MG.ok ? "mg" : null; };
+  // ショットガン：もらったモーション画像（0：腰だめ／1〜6：撃ったあとポンプ／7〜9：構えていく途中／10：構えた／12・13：構えて撃った反動）
+  const SG_META = [[270,346],[223,351],[196,351],[169,339],[172,352],[168,353],[174,351],[156,328],[161,328],[161,331],[161,330],[156,329],[162,328],[171,333]];
+  const SGA = { fr: [], xh: [], left: 17, ok: false, at: -999, dur: 40 };
+  for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { SGA.fr[k] = { w: SG_META[k][0], h: SG_META[k][1], canvas: im }; if (--SGA.left === 0) SGA.ok = true; }; im.src = `hg/sg_${String(k).padStart(2, "0")}.webp`; }
+  for (let k = 0; k < 3; k++) { const im = new Image(); im.onload = () => { if (--SGA.left === 0) SGA.ok = true; }; im.src = `hg/sxh_${k}.webp`; SGA.xh[k] = im.src; }
+  const artGun = () => { const id = arms[cur] && arms[cur].id; return id === "pistol" && HG.ok ? "pistol" : id === "mg" && MG.ok ? "mg" : id === "sg" && SGA.ok ? "sg" : null; };
   let aimHold = false, aimTog = false, aimT = 0;   // aimHold：右クリック長押し（パソコン）／aimTog：構えボタン（スマホ）／aimT：0（腰だめ）〜13（構えた）
   const HG_LAST = 13, AIM_SPREAD = .045;   // 構えていないときのずれ（画面の幅に対する割合。近い敵には当たるくらい）
   const aimCan = () => !!artGun() && state === "play" && reloadT === 0 && knifeT === 0 && !rocketOn() && !machineOn() && chr !== "spec";
@@ -4687,22 +4692,38 @@ function fps(root) {
       g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore();
     }
   }
+  // マシンガン・ショットガンの「構える動き」：腰だめの絵が、回りながら画面のまんなかへ上がってきて、最後に構えの絵にかわる
+  const ease2 = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+  function gunFlash(mx, my, r) { g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(mx, my, 0, mx, my, r); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(.35, "rgba(255,190,60,.9)"); gr.addColorStop(1, "rgba(255,110,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore(); }
+  // A：絵のセット / hipK・adsK：使う絵 / Mh・Ma：[幅,高さ] / o：腰だめの大きさ・回す角度・構えの大きさ・照星の位置
+  function drawRaise(A, hipK, adsK, Mh, Ma, o, m, bobY, rl) {
+    const t = aimT / HG_LAST, e = ease2(t), kick = recoil * RW / 360;
+    // 腰だめの置き場所（右下。右と下の切れ目は画面の外）と、構えの置き場所（照星が照準のすぐ下）
+    const Hh = RH * o.hipH, Wh = Hh * Mh[0] / Mh[1], hx = RW + 2 - Wh / 2, hy = RH + 2 - Hh / 2;
+    const Ha = RH * o.adsH + 2, Wa = Ha * Ma[0] / Ma[1], ax = RW / 2 - o.sight * Wa + Wa / 2, ay = RH + 2 - Ha / 2;
+    const sway = bobY * (1 - e * .7) + rl * RH * .35;
+    if (e < 1) {   // 腰だめの絵：まんなかへ寄りながら回って（銃口が前を向く）、少し小さくなる
+      const cx = hx + (ax - hx) * e * .85, cy = hy + (ay - hy) * e * .85 + RH * .06 * Math.sin(e * Math.PI) + kick + sway;
+      const W = Wh + (Wa * 1.25 - Wh) * e, rot = o.turn * e - recoil * .012;
+      g.globalAlpha = 1 - ease2((t - .7) / .22); blitArt(A.fr[hipK], cx, cy, W, rot, false, m); g.globalAlpha = 1;
+      if (flash > 0 && t < .5) gunFlash(cx - W / 2 + o.mx * W, cy - (W * Mh[1] / Mh[0]) / 2, RW * o.fr);
+    }
+    if (t > .7) {   // 構えの絵：同じ場所から、ほんの少し回りながらぴたっと止まる
+      const f = ease2((t - .7) / .2), rot = -o.turn * .25 * (1 - f);
+      const cx = ax + (hx - ax) * (1 - f) * .15, cy = ay + RH * .03 * (1 - f) + recoil * RW / 520 + bobY * .3 + rl * RH * .35;
+      g.globalAlpha = f; blitArt(A.fr[adsK], cx, cy, Wa, rot, false, m); g.globalAlpha = 1;
+      if (flash > 0 && t > .5) gunFlash(RW / 2, cy - Ha / 2 - RH * .015, RW * o.fr * .7);
+    }
+  }
   function drawMG(m, bobY, rl) {
-    const t = aimT / HG_LAST, fi = flash > 0 ? 1 + MG.shot % 6 : 0;
-    const fire = flash > 0 ? (Math.random() - .5) * RW * .006 : 0;
-    const flashAt = (mx, my, r) => { g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(mx, my, 0, mx, my, r); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(.35, "rgba(255,190,60,.9)"); gr.addColorStop(1, "rgba(255,110,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore(); };
-    if (t < 1) {   // 腰だめ：右下に大きく（右と下の切れ目は画面の外）
-      const M = MG_META[fi], H = RH * .8, W = H * M[0] / M[1];
-      const left = RW + 2 - W + t * RW * .12 + fire, top = RH + 2 - H + recoil * RW / 360 + bobY + rl * RH * .35 + t * RH * .45;
-      g.globalAlpha = 1 - t; blitArt(MG.fr[fi], left + W / 2, top + H / 2, W, -recoil * .01, false, m); g.globalAlpha = 1;
-      if (flash > 0 && t < .5) flashAt(left + M[4] * W, top + M[5] * H, RW * .05);
-    }
-    if (t > 0) {   // 構え：照星を照準のすぐ下へ（左右のはしはぼかしてある）
-      const M = MG_META[7 + fi], H = RH * .47 + 2, W = H * M[0] / M[1];
-      const left = RW / 2 - .564 * W + fire, top = RH + 2 - H + recoil * RW / 520 + bobY * .3 + rl * RH * .35 + (1 - t) * RH * .4;
-      g.globalAlpha = t; blitArt(MG.fr[7 + fi], left + W / 2, top + H / 2, W, 0, false, m); g.globalAlpha = 1;
-      if (flash > 0 && t > .5) flashAt(left + M[4] * W, top - RH * .015, RW * .03);
-    }
+    const fi = flash > 0 ? 1 + MG.shot % 6 : 0;
+    drawRaise(MG, fi, 7 + fi, MG_META[fi], MG_META[7 + fi], { hipH: .8, adsH: .47, sight: .564, turn: .62, mx: .05, fr: .05 }, m, bobY, rl);
+  }
+  function drawSG(m, bobY, rl) {
+    const p = (frame - SGA.at) / SGA.dur, after = p >= 0 && p < 1;   // after：撃ったあと（ポンプ・反動）
+    const hk = after ? 1 + Math.min(5, Math.floor(p * 6)) : 0;
+    const ak = after && aimT >= HG_LAST ? (p < .25 ? 12 : p < .5 ? 13 : p < .75 ? 11 : 10) : 10;
+    drawRaise(SGA, hk, ak, SG_META[hk], SG_META[ak], { hipH: .82, adsH: .5, sight: .646, turn: .55, mx: .1, fr: .075 }, m, bobY, rl);
   }
   // 照準：腰だめは広い十字、構えると点つき、構えて敵に重なると赤
   let xhKey = -1, xhOnFoe = false;
@@ -4710,7 +4731,7 @@ function fps(root) {
     const gun = artGun(), on = gun && (state === "play" || state === "pause") && chr !== "spec";
     root.classList.toggle("hg-xh", !!on); if (!on) return;
     if (frame % 3 === 0) { const px = RW / 2, py = RH / 2; xhOnFoe = aim().some(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot); }
-    const ads = aiming(), src = gun === "mg" ? MG.xh[ads ? (xhOnFoe ? 4 : 3) : (xhOnFoe ? 2 : 0)] : HG.xh[ads ? (xhOnFoe ? 2 : 1) : 0];
+    const ads = aiming(), src = gun === "mg" ? MG.xh[ads ? (xhOnFoe ? 4 : 3) : 0] : gun === "sg" ? SGA.xh[ads ? (xhOnFoe ? 2 : 1) : 0] : HG.xh[ads ? (xhOnFoe ? 2 : 1) : 0];   // どの銃も、ハンドガンと同じ（腰だめは白い十字、構えると点つき、構えて敵に重なると赤）
     if (src !== xhKey) { xhKey = src; xhEl.src = src; xhEl.classList.toggle("ads", ads); }
     xhEl.style.setProperty("--sp", (1 + (1 - aimT / HG_LAST) * .5).toFixed(2));
   }
@@ -4732,7 +4753,8 @@ function fps(root) {
       return true;
     }
     const rl = reloadT > 0 ? Math.sin((1 - reloadT / W.reload) * Math.PI) : 0;
-    if (id === "mg" && MG.ok) { drawMG(m, bobY, rl); return true; }   // マシンガン：もらったモーション画像（腰だめ⇔構え）
+    if (id === "mg" && MG.ok) { drawMG(m, bobY, rl); return true; }
+    if (id === "sg" && SGA.ok) { drawSG(m, bobY, rl); return true; }   // ショットガン：もらったモーション画像（腰だめ⇔構え）   // マシンガン：もらったモーション画像（腰だめ⇔構え）
     if (id === "pistol" && HG.ok) {   // ハンドガン：もらったモーション画像（腰だめ⇔構え）
       drawHG(m, bobY, rl);
       if (knifeT > 0 && ART["ナイフ"]) { const p = 1 - knifeT / 18; blitArt(ART["ナイフ"], RW * (.8 - p * .45), RH * (.62 - Math.sin(p * Math.PI) * .08), RW * .26, -.9 + p * 1.4, true, m); }
@@ -5069,6 +5091,7 @@ function fps(root) {
     }
     if (W.spread) SE("sg", () => { noise(.32, .5, 1200); beep(60, .18, "square", .06); });   // ショットガン
     if (a.id === "mg") MG.shot++;
+    if (W.spread) { SGA.at = frame; SGA.dur = Math.max(12, cool); }   // ショットガン：撃ったあとのポンプの絵
     if (W.spread) {} else if (a.id === "mg") SE("mg", () => { noise(.08, .3, 2600); beep(120, .04, "square", .04); });   // マシンガン
     else if (!(a.id === "pistol" && sfx("pistol"))) { noise(.18, .35, 1800); beep(90, .1, "square", .05); }   // ハンドガンは、もらった銃声
     const list = aim();

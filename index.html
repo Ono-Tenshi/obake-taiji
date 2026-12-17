@@ -219,7 +219,29 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes unkbar{50%{filter:brightness(1.5)}}
 .sens{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:4px}
 /* 設定パネル（キャラ選択と、中断中の画面から開く） */
-#fps #fsetbtn{background:#3a3a55;color:#eee;min-height:38px;font-size:15px}
+#fps #fsetbtn,#fps #fhowbtn{background:#3a3a55;color:#eee;min-height:38px;font-size:15px}
+#fps .start-sub{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* タイトル画面（はじめに出る。押すとキャラ選択へ） */
+#fps #ftitle{position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,4vh,34px);cursor:pointer;
+  background:radial-gradient(ellipse at 50% 42%,rgba(40,10,60,.15),rgba(0,0,0,.7) 75%),linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.55)),url("bg/fps_start.webp") 50% 50%/cover no-repeat,#05060f;transition:opacity .6s}
+#fps #ftitle[hidden]{display:none}
+#fps #ftitle.out{opacity:0;pointer-events:none}
+#fps #ftitle h1{margin:0;font:400 clamp(54px,13vw,150px)/1 "DotGothic16",monospace;letter-spacing:.12em;color:#efe6ff;
+  text-shadow:0 0 18px rgba(170,110,255,.85),0 0 46px rgba(120,60,220,.6),5px 5px 0 #000;animation:ttlFloat 4s ease-in-out infinite}
+#fps #ftitle .ttl-sub{margin:0;font-size:clamp(13px,2.2vw,18px);letter-spacing:.35em;color:#c9b8e8;text-shadow:2px 2px 0 #000}
+#fps #ftitle .ttl-go{margin:0;font-size:clamp(16px,2.6vw,22px);letter-spacing:.2em;color:#ffd23f;text-shadow:2px 2px 0 #000;animation:blink 1.1s steps(1) infinite}
+#fps #ftitle .ttl-ver{position:absolute;right:14px;bottom:10px;font-size:12px;color:#8a80a0}
+@keyframes ttlFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){#fps #ftitle h1,#fps #ftitle .ttl-go{animation:none}}
+/* 操作方法のページ */
+#fps .howto-box{text-align:left;align-items:stretch}
+#fps .howto-box h3{text-align:center}
+#fps .howto-box h4{margin:0;font-weight:400;font-size:16px;color:#7fe0ff}
+#fps .howto-box p{margin:0;font-size:14px;line-height:1.8;color:#ddd}
+#fps .howto-box table{border-collapse:collapse;font-size:14px;width:100%}
+#fps .howto-box td{padding:3px 6px;border-bottom:1px solid #2a2a3a;vertical-align:top}
+#fps .howto-box td:first-child{color:#ffd23f;white-space:nowrap;width:1%}
+#fps .howto-box #fhowclose{align-self:center;margin:0;min-height:38px;padding:0 24px;font-size:15px;background:#555;color:#eee}
 #fps .fset{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(5,5,15,.7);padding:12px}
 #fps .fset[hidden]{display:none}
 #fps .fset-box{display:flex;flex-direction:column;align-items:center;gap:16px;width:min(420px,92vw);max-height:92%;overflow-y:auto;padding:18px 20px;background:#14141f;border:3px solid #555;box-shadow:5px 5px 0 #000;font-family:"DotGothic16",monospace;color:#f2f2f2}
@@ -647,17 +669,33 @@ function fps(root) {
         <button type="button" class="chr" data-chr="demo" role="radio" hidden><b>デモンストレーション君</b><span>体力 ♥999（無敵）</span><small>テスト用：全部の武器が使える・弾は無限・攻撃5倍。音のチェック用</small></button>
       </div>
         <button type="button" id="fpickclose">とじる</button></div></div>
-      <p class="pc-only" id="fhelp-pc"></p>
-      <p class="sp-only" id="fhelp-sp"></p>
       <p class="fs-hint" id="fshint" hidden>URLバーなしの全画面で遊ぶには：共有ボタン →「ホーム画面に追加」→ ホーム画面のアイコンから開いてね</p>
       <button type="button" id="fcont" hidden>つづきから</button>
       <p class="demo-tag">デモ版1.3ver</p>
       <button type="button" id="fgo">スタート</button>
-      <button type="button" id="fsetbtn">⚙ 設定</button>
+      <div class="start-sub"><button type="button" id="fhowbtn">🎮 操作方法</button><button type="button" id="fsetbtn">⚙ 設定</button></div>
       <button type="button" id="fquit">キャラ選択にもどる</button>
       <div class="test-box"><button type="button" id="ftest">テスト用</button>
         <div id="ftestpw" hidden><input type="password" id="ftestpwin" placeholder="パスワード" autocomplete="off" inputmode="numeric"><button type="button" id="ftestpwok">OK</button><em id="ftestpwmsg"></em></div>
         <div id="ftestwv" hidden><label>WAVE <input type="number" id="ftestwvin" min="1" max="50" value="1"></label><button type="button" id="ftestgo">このWAVEから始める</button><button type="button" id="ftestend">デモ版の最後（クリア特典）を見る</button><button type="button" id="ftestreqs">届いたキャラのお願い</button><button type="button" id="ftestwatch">みんなのプレイを見る（生中継）</button><button type="button" id="ftestaot" hidden>人型アオツノから始める</button></div></div></div>
+    <div id="ftitle" role="button" tabindex="0" aria-label="はじめる">
+      <h1>オバケ退治</h1>
+      <p class="ttl-sub">夜の洋館に、オバケが出る</p>
+      <p class="ttl-go"><span class="pc-only">クリックしてはじめる</span><span class="sp-only">タップしてはじめる</span></p>
+    </div>
+    <div class="fset" id="fhowto" hidden role="dialog" aria-label="操作方法"><div class="fset-box howto-box">
+      <h3>操作方法</h3>
+      <h4 id="fhowchr"></h4>
+      <p class="pc-only" id="fhelp-pc"></p>
+      <p class="sp-only" id="fhelp-sp"></p>
+      <h4>パソコン</h4>
+      <table class="pc-only"><tr><td>W A S D</td><td>移動</td></tr><tr><td>マウス</td><td>見回す（画面をクリックすると、マウスが画面に固定される）</td></tr><tr><td>Esc</td><td>一時停止（マウスの固定がはずれる）</td></tr><tr><td>Enter</td><td>キャラ選択の画面でスタート</td></tr><tr><td>← →</td><td>キャラ選択の画面でキャラを変える</td></tr></table>
+      <p class="sp-only">パソコンでは、キーボードとマウスで遊べます</p>
+      <h4>スマホ</h4>
+      <table class="sp-only"><tr><td>左がわ</td><td>なぞって移動</td></tr><tr><td>右がわ</td><td>なぞって見回す（設定でジャイロもえらべる）</td></tr><tr><td>右下のボタン</td><td>こうげき・ナイフなど</td></tr><tr><td>Ⅱ ボタン</td><td>一時停止</td></tr></table>
+      <p class="pc-only">スマホでは、横向きにして指でなぞって遊べます</p>
+      <button type="button" id="fhowclose">とじる</button>
+    </div></div>
     <div class="fset" id="fset" hidden role="dialog" aria-label="設定"><div class="fset-box">
       <h3>設定</h3>
         <label class="sens"><span class="pc-only">マウス感度</span><span class="sp-only">見回し感度</span><input type="range" min="1" max="10" step="1" id="fsens"><b id="fsensv">5</b></label>
@@ -797,6 +835,17 @@ function fps(root) {
   const openSet = () => { setEl.hidden = false; $("#fsetclose", root).focus(); };
   const closeSet = () => { setEl.hidden = true; };
   $("#fsetbtn", root).addEventListener("click", openSet);
+  // 操作方法のページ
+  const howEl = $("#fhowto", root);
+  const openHow = () => { const card = root.querySelector(`.chr[data-chr="${chr}"] b`); $("#fhowchr", root).textContent = card ? `いまのキャラ：${card.textContent}` : ""; howEl.hidden = false; $("#fhowclose", root).focus(); };
+  const closeHow = () => { howEl.hidden = true; };
+  $("#fhowbtn", root).addEventListener("click", openHow);
+  $("#fhowclose", root).addEventListener("click", closeHow);
+  howEl.addEventListener("click", e => { if (e.target === howEl) closeHow(); });
+  // タイトル画面：押したらキャラ選択の画面へ（ページを開いたときだけ出る）
+  const titleEl = $("#ftitle", root);
+  const leaveTitle = () => { if (titleEl.classList.contains("out")) return; audio(); titleEl.classList.add("out"); setTimeout(() => { titleEl.hidden = true; }, 600); };
+  titleEl.addEventListener("click", leaveTitle);
   $("#fsetclose", root).addEventListener("click", closeSet);
   setEl.addEventListener("click", e => { if (e.target === setEl) closeSet(); });   // まわりの暗いところを押してもとじる
 
@@ -7916,6 +7965,8 @@ function fps(root) {
   // ---- 操作：パソコン（キーボード＋マウス） ----
   const onKey = e => {
     const k = e.key.toLowerCase();
+    if (!titleEl.hidden && !titleEl.classList.contains("out")) { if (e.type === "keydown" && !e.repeat && (k === "enter" || k === " ")) { e.preventDefault(); leaveTitle(); } return; }   // タイトル画面：Enter かスペースでも進む
+    if (!howEl.hidden) { if (e.type === "keydown" && (k === "escape" || k === "enter")) { e.preventDefault(); closeHow(); } return; }
     if (!setEl.hidden) { if (e.type === "keydown" && k === "escape") { e.preventDefault(); closeSet(); } return; }
     if (!skipEl.hidden) { if (e.type === "keydown" && k === "escape") { e.preventDefault(); skipEl.hidden = true; } return; }
     // キャラ選択の画面：十字キー（← → ↑ ↓）でキャラをえらぶ、Enter でスタート

@@ -4539,8 +4539,7 @@ function fps(root) {
       .concat(decor.filter(d => d.fl === curFl)).concat(drips.length ? dripItems() : []).concat(gz || gzD ? gzItems() : []).concat(labCaps.length || labWrecks.length || labFx.length || labBeams.length || labProps.length || drArm ? labItems() : []).concat(mClone ? cloneItems() : [])
       .concat(enemies.filter(e => e.ring && Math.floor(frame / 5) % 2).filter(e => Math.hypot(e.ring[0] - P.x, e.ring[1] - P.y) > 1.2).map(e => ({ x: e.ring[0], y: e.ring[1], spr: RING, size: e.big ? .66 : .4, still: true, drop: true })))   // 巨大な手は印も大きい
       .concat(enemies.filter(e => e.rings && frame < e.ringOff && Math.floor(frame / 5) % 2).flatMap(e => e.rings.filter(r => Math.hypot(r[0] - P.x, r[1] - P.y) > 3).map(r => ({ x: r[0], y: r[1], spr: RING, size: .32, still: true, drop: true }))))
-      .concat(turrets.filter(t => t.fl === curFl && (t.life > 180 || Math.floor(frame / 6) % 2)).map(t => ({ x: t.x, y: t.y, spr: TURRET[t.type][t.fire ? 1 : 0], size: .55, ph: 0, drop: true,
-        flip: t.aim !== undefined && Math.cos(t.aim) * plx + Math.sin(t.aim) * ply < 0 })));   // 敵が画面の左なら左を向く
+      .concat(turrets.filter(t => t.fl === curFl && (t.life > 180 || Math.floor(frame / 6) % 2)).map(t => turretItem(t, plx, ply)));   // 敵の方を向く（ガトリングは前・横・うしろの絵）
     const list = items.map(e => ({ e, ...project(e, dx, dy, plx, ply, invDet) })).filter(o => o.tY > .15).sort((a, b) => b.tY - a.tY);
     const hpBars = [];
     for (const { e, tX, tY } of list) {
@@ -4599,7 +4598,7 @@ function fps(root) {
       gore = gore.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += .16 * RW / 480; b.vx *= .96; return --b.life > 0; });
       for (const b of gore) { g.fillStyle = b.gr === 2 ? `rgb(${Math.min(255, b.c * 1.5) | 0},${Math.min(255, b.c * 1.3) | 0},${b.c * .2 | 0})` : b.gr ? `rgb(${b.c * .35 | 0},${Math.min(255, b.c * 1.25) | 0},${b.c * .12 | 0})` : `rgb(${b.c},${b.c * .06 | 0},${b.c * .08 | 0})`; g.fillRect(b.x | 0, b.y | 0, b.s, b.s); }
     }
-    drawRedCircles(); drawKnifeStreaks(); drawNailFx();
+    drawRedCircles(); drawKnifeStreaks(); drawNailFx(); drawTurretFx();
     if (epi && epi.aot && epi.aot.dashFx > 0) drawAotDash(epi.aot, H2, E, dx, dy, plx, ply, invDet);   // 突進斬りのスピード線
     if (chr === "spec" && !cineOn()) drawSpecWorld();   // ボスの演出中は魔法陣を出さない
     if (nv) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(110,255,130)"; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = "rgba(40,255,90,.07)"; g.fillRect(0, 0, RW, RH); }   // 緑の暗視の視界
@@ -4781,6 +4780,45 @@ function fps(root) {
     const k = 14 + Math.round(f * 6), a = NG.fr[k], M = NG_META[k], H = RH * NG_ADS_H, W = H * a.w / a.h;
     const cx = RW / 2 - (M[2] - .5) * W, cy = RH + 2 - H / 2 + (1 - f) * RH * .12 - kick * .5 + bobY * .3 + drop;   // 照門が画面のまんなか（照準の真下）
     g.globalAlpha = f; blitArt(a, cx, cy, W, 0, false, m); g.globalAlpha = 1;
+  }
+  // エンジニアのガトリング：もらった絵（前・横・うしろの3方向）。撃っている向きとカメラの向きで絵を選ぶ
+  const TG = {}; ["front", "side", "rear"].forEach(k => { const im = new Image(); im.onload = () => { try { TG[k] = aotCut(im, 1)[0]; } catch (er) {} }; im.src = `hg/tg_${k}.webp`; });
+  const TG_SIZE = .62, TG_MZ = .78;   // 大きさ（高さ＝TG_SIZE×0.75マス）／銃口の高さ（下からの割合）
+  const tgLen = () => TG_SIZE * .75 * (219 / 170) * .48;   // 中心から銃口までの長さ（横から見た絵の長さの半分くらい）
+  function turretItem(t, plx, ply) {
+    const shake = t.fire > 0 ? .035 : 0, jx = (Math.random() - .5) * shake, jy = (Math.random() - .5) * shake;   // 撃っているあいだはガタガタふるえる
+    if (t.type === "gat" && TG.front && TG.side && TG.rear) {
+      const a = t.aim !== undefined ? t.aim : Math.atan2(P.y - t.y, P.x - t.x) + Math.PI, toP = Math.atan2(P.y - t.y, P.x - t.x), d = Math.abs(wrapA(a - toP));
+      const spr = d < Math.PI / 4 ? TG.front : d > Math.PI * 3 / 4 ? TG.rear : TG.side;   // こっちを向いている→前／向こうを向いている→うしろ／横
+      return { x: t.x + jx, y: t.y + jy, spr, size: TG_SIZE, ph: 0, drop: true, still: true, flip: spr === TG.side && Math.cos(a) * plx + Math.sin(a) * ply > 0 };   // 横の絵は銃口が左。右へ撃つときは反転
+    }
+    return { x: t.x + jx, y: t.y + jy, spr: TURRET[t.type][t.fire ? 1 : 0], size: .55, ph: 0, drop: true, flip: t.aim !== undefined && Math.cos(t.aim) * plx + Math.sin(t.aim) * ply < 0 };
+  }
+  function drawTurretFx() {   // 撃っているときの火花と、白い細い線
+    const ts = turrets.filter(t => t.fl === curFl && t.tr && t.tr.length); if (!ts.length) return;
+    const dx = Math.cos(P.a), dy = Math.sin(P.a), plx = -dy * planeLen, ply = dx * planeLen, invDet = 1 / (plx * dy - dx * ply), H2 = horizon(), E = eye(), u = RW / 480;
+    const scr = (wx, wy, z) => { const q = project({ x: wx, y: wy }, dx, dy, plx, ply, invDet); return q.tY < .2 ? null : [RW / 2 * (1 + q.tX / q.tY), H2 + proj * (E - z) / q.tY, q.tY]; };
+    const vis = p => p && p[0] >= 0 && p[0] < RW && p[2] < zbuf[p[0] | 0] + .3;
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (const t of ts) for (const r of t.tr) {
+      const m = scr(r.mx, r.my, r.mz), h = scr(r.tx, r.ty, r.tz); if (!m) continue;
+      const al = 1 - r.t / 5;
+      if (h && (vis(m) || vis(h))) {   // 白い細い線（銃口 → 敵）
+        const gr = g.createLinearGradient(m[0], m[1], h[0], h[1]); gr.addColorStop(0, `rgba(255,255,255,${.15 * al})`); gr.addColorStop(1, `rgba(255,255,255,${.85 * al})`);
+        g.strokeStyle = gr; g.lineWidth = .8 * u; g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(h[0], h[1]); g.stroke();
+      }
+      if (vis(m) && r.t < 3) {   // 銃口の火花（短い線がとびちる）
+        const sc = Math.min(3, 1.6 / m[2]) * u * 9;
+        for (let i = 0; i < 6; i++) {
+          const an = Math.random() * Math.PI * 2, l = sc * (.4 + Math.random() * .8);
+          g.strokeStyle = i % 2 ? "rgba(255,230,140,.95)" : "rgba(255,150,50,.9)"; g.lineWidth = Math.max(1, .9 * u);
+          g.beginPath(); g.moveTo(m[0], m[1]); g.lineTo(m[0] + Math.cos(an) * l, m[1] + Math.sin(an) * l); g.stroke();
+        }
+        const gl = g.createRadialGradient(m[0], m[1], 0, m[0], m[1], sc * .7); gl.addColorStop(0, "rgba(255,240,180,.9)"); gl.addColorStop(1, "rgba(255,120,0,0)");
+        g.fillStyle = gl; g.beginPath(); g.arc(m[0], m[1], sc * .7, 0, 7); g.fill();
+      }
+    }
+    g.restore();
   }
   const knifeArt = () => KN.ok && arms[cur] && (arms[cur].id === "knife" || arms[cur].id === "saw");   // チェンソーも、ナイフと同じ横線の照準
   function drawKnife(m, bobY) {
@@ -5444,6 +5482,7 @@ function fps(root) {
   function updateTurrets() {
     turrets = turrets.filter(t => {
       t.life--; if (t.cool > 0) t.cool--; if (t.fire > 0) t.fire--;
+      if (t.tr && t.tr.length) t.tr = t.tr.filter(r => ++r.t < 5);   // 白い線と火花は少しで消える
       // 強化タレット：消える直前に、近くの敵へ飛びこんで爆発（4×4マス）
       if (t.dive) {
         const e = t.dive, k = ++t.diveT / 24;
@@ -5490,6 +5529,8 @@ function fps(root) {
       if (!targets.length) return true;
       t.cool = TUR_COOL; t.fire = 3;
       t.aim = Math.atan2(targets[0].y - t.y, targets[0].x - t.x);   // 撃った相手の方を向く
+      { const L = t.type === "gat" ? tgLen() : .2, mz = t.type === "gat" ? TG_SIZE * .75 * TG_MZ : .3; t.tr = t.tr || [];
+        targets.forEach(e => { const a = Math.atan2(e.y - t.y, e.x - t.x); t.tr.push({ mx: t.x + Math.cos(a) * L, my: t.y + Math.sin(a) * L, mz, tx: e.x, ty: e.y, tz: (e.z || 0) + e.size * .75 * .5, t: 0 }); }); }   // 銃口 → 敵
       // 当たった敵が画面に見えていれば、そこから血が出る
       const seen = aim();
       targets.forEach(e => {

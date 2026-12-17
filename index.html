@@ -4718,7 +4718,7 @@ function fps(root) {
     const a = CTA.fr[CT_IDX[Math.min(CT_LEN, cThrow) - 1]], s = RH * CS_PX, W = a.w * s, H = a.h * s;
     blitArt(a, RW + 2 - W / 2, RH + 2 - H / 2, W, 0, false, m);
   }
-  const knifeArt = () => KN.ok && arms[cur] && arms[cur].id === "knife";
+  const knifeArt = () => KN.ok && arms[cur] && (arms[cur].id === "knife" || arms[cur].id === "saw");   // チェンソーも、ナイフと同じ横線の照準
   function drawKnife(m, bobY) {
     const p = knifeT > 0 ? 1 - knifeT / 18 : 0, sw = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
     const k = Math.round(sw * 6), H = RH * .62 * (1 + sw * .12), W = H * KN_W / KN_H;   // こうげき：刃を立てながら、少し前（まんなか）へ突き出す
@@ -4789,7 +4789,7 @@ function fps(root) {
     const gun = artGun(), kn = !gun && knifeArt(), on = (gun || kn) && (state === "play" || state === "pause") && chr !== "spec";
     root.classList.toggle("hg-xh", !!on); if (!on) return;
     if (kn) {   // ナイフ：横線だけの照準。届く敵に重なると赤
-      if (frame % 3 === 0) { const r = knifeReach(); xhOnFoe = aim().some(o => crossOn(o) && o.tY < r); }
+      if (frame % 3 === 0) { const saw = arms[cur].id === "saw", r = knifeReach(); xhOnFoe = aim().some(o => crossOn(o) && o.tY < (saw ? hitDist(o.e) + .7 : r)); }   // チェンソーは、こうげきが届く近さ
       const src = KN.xh[xhOnFoe ? 1 : 0];
       if (xhKey !== src) { xhKey = src; xhEl.src = src; xhEl.classList.remove("ads"); } xhEl.style.setProperty("--sp", "1"); return;
     }

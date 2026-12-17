@@ -4868,28 +4868,9 @@ function fps(root) {
     shakeT = Math.max(shakeT, 2);
     SE("mg", () => { noise(.06, .22, 2400); beep(140, .03, "square", .03); });
   }
-  function drawRCGun() {   // 画面の上からつき出ているガトリング（ぐるぐる回る銃身）
-    const u = RW / 320, sx = rc.fire > 0 ? (Math.random() - .5) * 3 * u : 0, sy = rc.fire > 0 ? (Math.random() - .5) * 2 * u : 0;
-    const cx = RW / 2 + sx, top = -6 * u + sy, bot = RH * .26 + sy, wT = RW * .12, wB = RW * .045;
+  function drawRCGun() {   // 車のカメラの画面（ガトリングの絵は出さない。撃った白い線は画面の上のまんなかから）
+    const u = RW / 320, cx = RW / 2, bot = -4 * u;
     g.save();
-    // 本体（上の黒いかたまり）
-    let gr = g.createLinearGradient(cx - wT, 0, cx + wT, 0); gr.addColorStop(0, "#1b1d20"); gr.addColorStop(.5, "#4a4f56"); gr.addColorStop(1, "#16181b");
-    g.fillStyle = gr; g.beginPath(); g.moveTo(cx - wT * 1.25, top); g.lineTo(cx + wT * 1.25, top); g.lineTo(cx + wT * 1.05, RH * .08 + sy); g.lineTo(cx - wT * 1.05, RH * .08 + sy); g.closePath(); g.fill();
-    // 銃身（奥へのびる。6本が回る）
-    gr = g.createLinearGradient(cx - wT, 0, cx + wT, 0); gr.addColorStop(0, "#0e0f11"); gr.addColorStop(.45, "#5d636b"); gr.addColorStop(.6, "#3a3e44"); gr.addColorStop(1, "#0c0d0f");
-    g.fillStyle = gr; g.beginPath(); g.moveTo(cx - wT, RH * .08 + sy); g.lineTo(cx + wT, RH * .08 + sy); g.lineTo(cx + wB, bot); g.lineTo(cx - wB, bot); g.closePath(); g.fill();
-    g.strokeStyle = "rgba(0,0,0,.65)"; g.lineWidth = 1.2 * u;
-    for (let i = 0; i < 6; i++) {   // 回っている銃身のすじ
-      const ph = Math.sin(rc.spin + i * Math.PI / 3); if (Math.cos(rc.spin + i * Math.PI / 3) < 0) continue;
-      g.beginPath(); g.moveTo(cx + ph * wT * .9, RH * .08 + sy); g.lineTo(cx + ph * wB * .9, bot); g.stroke();
-    }
-    g.fillStyle = "#2a2d31"; g.fillRect(cx - wT * .72, RH * .15 + sy, wT * 1.44, 3 * u);   // 銃身をまとめる輪
-    g.fillStyle = "#101113"; g.beginPath(); g.ellipse(cx, bot, wB * 1.1, wB * .5, 0, 0, 7); g.fill();   // 銃口
-    if (rc.fire > 0) {   // 撃っているとき：銃口の光と火花
-      const r = RW * .05, gl = g.createRadialGradient(cx, bot, 0, cx, bot, r); gl.addColorStop(0, "rgba(255,245,200,.95)"); gl.addColorStop(.4, "rgba(255,170,60,.8)"); gl.addColorStop(1, "rgba(255,90,0,0)");
-      g.globalCompositeOperation = "lighter"; g.fillStyle = gl; g.beginPath(); g.arc(cx, bot, r, 0, 7); g.fill();
-      for (let i = 0; i < 7; i++) { const an = Math.PI * (.1 + Math.random() * .8), l = r * (.6 + Math.random() * 1.2); g.strokeStyle = i % 2 ? "rgba(255,230,140,.95)" : "rgba(255,140,40,.9)"; g.lineWidth = u; g.beginPath(); g.moveTo(cx, bot); g.lineTo(cx + Math.cos(an) * l * (Math.random() < .5 ? -1 : 1), bot + Math.sin(an) * l); g.stroke(); }
-    }
     // 白い細い線（銃口 → 敵）
     g.globalCompositeOperation = "lighter"; g.lineCap = "round";
     for (const r of rc.tr) { const al = 1 - r.t / 5, l = g.createLinearGradient(cx, bot, r.x, r.y); l.addColorStop(0, `rgba(255,255,255,${.2 * al})`); l.addColorStop(1, `rgba(255,255,255,${.85 * al})`); g.strokeStyle = l; g.lineWidth = .8 * u; g.beginPath(); g.moveTo(cx, bot); g.lineTo(r.x, r.y); g.stroke(); }

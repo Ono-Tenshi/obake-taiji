@@ -4700,6 +4700,7 @@ function fps(root) {
     g.restore();
   }
   // ガンテツのチェンソー：振るモーション（上段→中段→下段の21コマ。ふだんは1コマ目）と、ボス戦で投げるモーション（17コマ）
+  const CS_ARM = [150,148,152,151,148,150,151,171,165,152,143,140,137,129,16,16,16,16,16,142,136];   // 腕が右はしから出ているところのいちばん上（振るときの軸）
   const CS_META = [[245,280],[203,280],[207,280],[180,280],[158,280],[168,280],[156,280],[247,250],[239,250],[260,250],[228,250],[227,250],[203,250],[190,250],[185,177],[187,177],[179,177],[178,177],[174,177],[173,177],[169,177]], CT_META = [[244,280],[203,280],[199,280],[172,280],[159,280],[157,280],[159,280],[247,250],[230,250],[212,250],[188,250],[198,250],[179,250],[156,250],[78,177],[86,177],[83,177]], CS_PX = .003;   // CS_PX：絵の1ピクセルが画面の高さの何倍か
   const CS = { fr: [], left: 21, ok: false }, CTA = { fr: [], left: 17, ok: false };
   for (let k = 0; k < 21; k++) { const im = new Image(); im.onload = () => { CS.fr[k] = { w: CS_META[k][0], h: CS_META[k][1], canvas: im }; if (--CS.left === 0) CS.ok = true; }; im.src = `hg/cs_${String(k).padStart(2, "0")}.webp`; }
@@ -4712,7 +4713,12 @@ function fps(root) {
   function drawSaw(m, bobY) {
     const a = CS.fr[sawA ? SW_IDX[Math.min(SW_LEN, sawA) - 1] : 0], s = RH * CS_PX, W = a.w * s, H = a.h * s;
     const vib = (Math.random() - .5) * RW * (sawT > 0 ? .008 : .0025);   // エンジンの振動（こうげき中は大きく）
-    blitArt(a, RW + 2 - W / 2 + vib, RH + 2 - H / 2 + bobY + vib, W, 0, false, m);
+    // 大振り：腕が画面の右はしから出ているところ（いちばん上）を軸にする
+    // 大きくしながら（前へふみこむ）少し左へ回す。軸より下の切れ目は、大きくなっても回しても画面の外
+    const k = sawA ? Math.sin(Math.min(1, (sawA - 1) / SW_LEN) * Math.PI) : 0, th = -k * .32, sc = 1 + k * .5;
+    const i = sawA ? SW_IDX[Math.min(SW_LEN, sawA) - 1] : 0, px = RW + 2, py = RH + 2 - (a.h - CS_ARM[i]) * s;
+    const vx = -W / 2 * sc, vy = (RH + 2 - H / 2 - py) * sc, c = Math.cos(th), sn = Math.sin(th);
+    blitArt(a, px + vx * c - vy * sn + vib, py + vx * sn + vy * c + bobY + vib, W * sc, th, false, m);
   }
   function drawSawThrow(m) {
     const a = CTA.fr[CT_IDX[Math.min(CT_LEN, cThrow) - 1]], s = RH * CS_PX, W = a.w * s, H = a.h * s;

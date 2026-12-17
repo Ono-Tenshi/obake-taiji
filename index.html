@@ -2676,7 +2676,7 @@ function fps(root) {
   // ---- 武器 ----
   // mag=1回に入る弾 / cool=次に撃てるまで / reload=リロード時間（1秒=60）/ auto=長押しで連射 / reserve=拾ったときの予備の弾
   // テスト用：銃ごとの射程（マス）。ショットガンは近いほど強い（いちばん近いと今までと同じ威力）
-  const GUN_RNG = { pistol: 16, mg: 11, sg: 6, nail: 13 }, SG_NEAR = 1.5, SG_FAR = .3;
+  const GUN_RNG = { pistol: 16, mg: 11, sg: 6, nail: 6.5 }, SG_NEAR = 1.5, SG_FAR = .3;
   const WEAPONS = {
     pistol: { name: "ハンドガン", mag: 12, cool: 14, reload: 55, auto: false, dmg: 1 },
     mg: { name: "マシンガン", mag: 30, cool: 5, reload: 90, auto: true, dmg: 1, reserve: 90 },

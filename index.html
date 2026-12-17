@@ -175,10 +175,12 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 /* キャラを選ぶ画面：カードは絵だけ（文字は、選んでいるキャラをもう一回押すと出る「くわしく」に） */
 #fps .chr-pick .pick-box{position:relative;overflow-x:hidden}
 #fps .dot-over .chr-pick .chr > :not(.pic){display:none}
+#fps .dot-over .chr-pick .chr.locked > small{display:block;margin-top:8px;padding:0 4px;font-size:clamp(11px,1.6vh,14px);line-height:1.5;color:#e0d6b0;text-align:center;opacity:1}   /* ？のキャラ：解放の条件はカードにも出す */
+@media (max-height:520px){#fps .dot-over .chr-pick .chr.locked > small{font-size:10px;line-height:1.35;margin-top:4px}}
 #fps .dot-over .chr-pick .chr-sel{flex-wrap:nowrap;gap:clamp(6px,1.4vw,12px)}
 #fps .dot-over .chr-pick .chr{width:min(200px,17vw);padding:clamp(3px,.6vw,6px);gap:0}
 #fps .dot-over .chr-pick .chr .pic{height:clamp(110px,46vh,300px)}
-#fps .dot-over .chr-pick .chr.locked{justify-content:center;align-items:center;min-height:clamp(110px,46vh,300px)}
+#fps .dot-over .chr-pick .chr.locked{flex-direction:column;justify-content:center;align-items:center;min-height:clamp(110px,46vh,300px)}
 #fps .chr-pick .chr.locked::before{content:"？";font-size:clamp(40px,9vh,72px);color:#666}
 #fps .pick-hint{margin:0;font-size:13px;color:#aaa}
 /* くわしく：左からスッと出てくる */
@@ -634,7 +636,7 @@ function beep(freq, dur = 0.08, type = "square", vol = 0.08) {
 // ========== 5. FPS（オバケ退治） ==========
 // 昔のFPSと同じ「レイキャスティング」で、2Dの地図から3Dっぽい画面を描く
 // 絵：assets.js のイラスト（読み込めないときはドット絵）
-// 舞台は暗い3階建ての洋館（階段で上り下り）。キャラは3人：ハンター（銃・光のシールド）/ ガンテツ（近接武器・必殺技）/ エンジニア（タレット）
+// 舞台は暗い3階建ての洋館（階段で上り下り）。キャラは3人：ハンター（銃・シールド）/ ガンテツ（近接武器・必殺技）/ エンジニア（タレット）
 // 舞台は暗い洋館。照準のまわりだけ懐中電灯で照らす。ボスを倒すと体力回復（30％で最大体力+1）
 // 武器：ハンドガン（最初から）/ マシンガン・ショットガン（敵が10％で落とす）/ ナイフ（右クリック）。弾切れとリロードあり
 // ヘッドショット：頭に当てると150％、頭以外は70％。30面だけは特別な広い祭壇で巨大な木のボス
@@ -679,7 +681,7 @@ function fps(root) {
         <button type="button" class="chr" data-chr="brute" role="radio"><img class="pic" src="chara/gantetsu.webp" alt="" draggable="false"><b>ガンテツ</b><span>体力 ♥8</span><small class="wlist"><span class="wl"><em>通常武器：</em>ナイフ</span><span class="wl"><em>特殊武器：</em>スコップ・チェンソー</span><span class="wl"><em>必殺技：</em>1ゲーム3回</span></small></button>
         <button type="button" class="chr" data-chr="eng" role="radio"><img class="pic pic-eng" src="chara/engineer.webp" alt="" draggable="false"><b>エンジニア</b><span>体力 ♥5</span><small class="wlist"><span class="wl"><em>通常武器：</em>パンチ</span><span class="wl"><em>タレット：</em>ガトリング</span><span class="wl"><em>特殊タレット：</em>二連ガトリング・ヒーラー</span></small></button>
         <button type="button" class="chr locked" data-chr="tokko" role="radio"><b>？？？</b><span>ロック中</span><small>ガンテツで WAVE 15 をクリアすると解放</small></button>
-        <button type="button" class="chr locked" data-chr="spec" role="radio"><b>？？？</b><span>ロック中</span><small>ハンターで光のシールドを1プレイで10回使うと解放</small></button>
+        <button type="button" class="chr locked" data-chr="spec" role="radio"><b>？？？</b><span>ロック中</span><small>ハンターでシールドを1プレイで10回使うと解放</small></button>
         <button type="button" class="chr" data-chr="demo" role="radio" hidden><b>デモンストレーション君</b><span>体力 ♥999（無敵）</span><small>テスト用：全部の武器が使える・弾は無限・攻撃5倍。音のチェック用</small></button>
       </div>
         <p class="pick-hint">えらんでいるキャラをもう一回押すと、くわしく見られます</p>
@@ -872,7 +874,7 @@ function fps(root) {
       sp: "タックル・波動・ヒールのボタン　ラスボス戦では……とっておきの力が目をさます" },
     // テスト用だけのキャラ（テスト用パスワードのあとだけ選べる。セーブしない）
     demo: { name: "デモンストレーション君", life: 999, cap: 999, base: "pistol", drops: ["mg", "sg", "knife", "shovel", "saw", "punch", "tackle"], orb: true, demo: true, fire: "うつ",
-      pc: "テスト用：全部の武器が使える（Q で持ちかえ）・弾は無限・無敵・攻撃5倍<br>外のステージで月を撃つとロケットランチャー　C 光のシールド",
+      pc: "テスト用：全部の武器が使える（Q で持ちかえ）・弾は無限・無敵・攻撃5倍<br>外のステージで月を撃つとロケットランチャー　C シールド",
       sp: "テスト用：全部の武器が使える（弾数をタップで持ちかえ）・弾は無限・無敵・攻撃5倍" },
     spec: { name: "スペック", life: 6, cap: 12, base: "magic", drops: ["ball", "tstop"], orb: false, spec: true, fire: "魔法陣",
       pc: "<span class=\"kr\"><em>左クリック</em>魔法陣（長押しでため）</span><span class=\"kr\"><em>Xキー</em>破壊球</span><span class=\"kr\"><em>右クリック</em>時止め</span><span class=\"kr\"><em>Fキー</em>時止め</span>",
@@ -2875,7 +2877,7 @@ function fps(root) {
   let warpChain = false;
   const magOf = id => id === "sg" && hunterLv() >= 3 ? 10 : id === "mg" && hunterLv() >= 2 ? WEAPONS.mg.mag * 2 : WEAPONS[id].mag;   // 強化マシンガンは装填数2倍
   let burstLeft = 0;
-  const ORB_RATE = .12;   // 光のシールドを落とす確率（ハンターだけ）
+  const ORB_RATE = .12;   // シールドを落とす確率（ハンターだけ）
   // エンジニアのタレット：life＝こわれるまで（1秒=60）/ shots＝1回で撃つ敵の数 / heal＝回復タレット
   const TUR = {
     gat: { name: "ガトリング", life: 1200, shots: 1 },        // 20秒
@@ -2920,7 +2922,7 @@ function fps(root) {
       c.fillStyle = "#ffffff"; c.beginPath(); c.arc(5, 5, 3, 0, 7); c.fill();
     }, true),
   };
-  [["mg", "マシンガン"], ["sg", "ショットガン"], ["shovel", "スコップ"], ["saw", "チェンソー"], ["twin", "二連ガトリング"], ["heal", "ヒーラー"], ["orb", "光のシールド"]].forEach(([k, n]) => { if (ART["落とし物_" + n]) PICK[k] = ART["落とし物_" + n]; });
+  [["mg", "マシンガン"], ["sg", "ショットガン"], ["shovel", "スコップ"], ["saw", "チェンソー"], ["twin", "二連ガトリング"], ["heal", "ヒーラー"], ["orb", "シールド"]].forEach(([k, n]) => { if (ART["落とし物_" + n]) PICK[k] = ART["落とし物_" + n]; });
   PICK.horn = HORN;   // ラスボスの青黒い角
   PICK.shhat = fromDraw(26, 16, c => {   // 影ノ男の帽子
     c.fillStyle = "#16131c"; c.beginPath(); c.ellipse(13, 12, 12.5, 3.5, 0, 0, 7); c.fill();
@@ -3164,7 +3166,7 @@ function fps(root) {
   let special = 3, shakeT = 0;
   let corpses = [], riseAt = 0;
   let shieldT = 0;
-  let thrown = [], throwCool = 0;                        // ガンテツが投げた武器                                       // ハンターの光のシールドの残り時間
+  let thrown = [], throwCool = 0;                        // ガンテツが投げた武器                                       // ハンターのシールドの残り時間
   let fDropAt = 0;   // ラスボス戦で次に武器が落ちてくる時間
   let door = null, trans = 0, stage = "mansion", decor = [], pending = [], wardLit = false;   // wardLit：病棟16〜20面は明るい   // 扉・暗転・ステージ・飾り（墓石など）・病棟であとから出てくる敵   // WAVEクリアで開く扉と、入ったときの暗転
   let turrets = [], crates = [], tInv = { gat: 0, twin: 0, heal: 0 }, tSel = "gat", crateNext = 0;   // エンジニア   // たおれているゾンビと、次に起き上がる時間（20秒おき）
@@ -3201,7 +3203,7 @@ function fps(root) {
     lifeEl.textContent = maxLife > 6 ? `♥ ${Number.isInteger(l) ? l : l.toFixed(1)} / ${maxLife}` : "♥".repeat(l) + "♡".repeat(Math.max(0, maxLife - l));
   }
   const TOUCH_UI = matchMedia("(pointer:coarse)").matches;
-  const BAN_QUICK = /GET!|強化|\+ ?\d|がない|おわり|切れ|止まれ|動き出す|光のシールド|ガード|タックルヒーラー|赤い波動|破壊球|必殺|流星群|ラッシュ|ドカーン|こわした|タレット|使えない|投げられる|回復|最大体力|あと\d+秒|ワクチン|起動/;
+  const BAN_QUICK = /GET!|強化|\+ ?\d|がない|おわり|切れ|止まれ|動き出す|シールド！|シールド \+|ガード|タックルヒーラー|赤い波動|破壊球|必殺|流星群|ラッシュ|ドカーン|こわした|タレット|使えない|投げられる|回復|最大体力|あと\d+秒|ワクチン|起動/;
   function banner(t, isBoss) {
     ban.textContent = t; ban.classList.toggle("boss", !!isBoss); ban.classList.add("on");
     // 画面からはみ出るときは、文字を小さくして収める
@@ -4748,7 +4750,7 @@ function fps(root) {
       knifeBtn.classList.toggle("empty", healN <= 0 && healT <= 0);
       orbBtn.textContent = machineOn() ? "ガード" : "波動"; orbBtn.classList.toggle("empty", !machineOn() && waveN <= 0);
     } else if (C().orb) {
-      orbnEl.textContent = shieldT > 0 ? `シールド中 ${Math.ceil(shieldT / 60)}秒` : `光のシールド ×${orbCount}${coarse ? "" : "（C）"}`;
+      orbnEl.textContent = shieldT > 0 ? `シールド中 ${Math.ceil(shieldT / 60)}秒` : `シールド ×${orbCount}${coarse ? "" : "（C）"}`;
       orbBtn.textContent = "盾"; orbBtn.classList.toggle("empty", orbCount <= 0 && shieldT <= 0);
     } else {
       orbnEl.textContent = `必殺 ×${special}${coarse ? "" : "（X）"}` + (boss ? (coarse ? "　ボス戦：投げられる" : "　ボス戦：G で投げる") : "");
@@ -5126,7 +5128,7 @@ function fps(root) {
       return true;
     });
   }
-  // ---- ハンター：光のシールド（15秒。背中側200度から来た敵をはじき返す） ----
+  // ---- ハンター：シールド（15秒。背中側200度から来た敵をはじき返す） ----
   function activateShield() {
     if (gz) return;   // 巨大ゾンビから逃げているあいだは使えない
     if (!C().orb || state !== "play") return;
@@ -5134,7 +5136,7 @@ function fps(root) {
     if (orbCount <= 0) { beep(150, .08, "square", .04); banner("シールドがない"); return; }
     orbCount--; shieldT = SHIELD_TIME;
     if (chr === "hunter" && ++shieldUses >= 10) unlockChar("spec");   // ハンターで1プレイ10回 → スペック解放
-    banner("光のシールド！"); [523, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .12, "triangle", .06), i * 70));
+    banner("シールド！"); [523, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .12, "triangle", .06), i * 70));
     ammoHud();
   }
   // 敵が背中側（前の160度より外）にいるか
@@ -5365,7 +5367,7 @@ function fps(root) {
       tInv[id]++; banner(turName(id) + " GET!"); [660, 880, 1100].forEach((f, i) => setTimeout(() => beep(f, .08, "square", .05), i * 70)); ammoHud(); return;
     }
     if (id === "orb") {
-      orbCount++; banner("光のシールド +1"); [880, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "triangle", .06), i * 90)); ammoHud(); return;
+      orbCount++; banner("シールド +1"); [880, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "triangle", .06), i * 90)); ammoHud(); return;
     }
     const W = WEAPONS[id];
     const bag = arms.bag;
@@ -7899,7 +7901,7 @@ function fps(root) {
       // ぶつかったらダメージ
       if (e.noTouch || e.wait > 0 || (nsOn && e.kneel)) continue;   // デモ版：影ノ男が膝をついているあいだは、さわってもダメージなし
       if (!e.rise && d < hitDist(e) && !inv && state === "play" && !travelCool && shieldT > 0 && behind(e)) {
-        // 光のシールド：背中側から来た敵をはじき返す
+        // シールド：背中側から来た敵をはじき返す
         moveBy(e, -vx / d * 1.4, -vy / d * 1.4); e.charge = 0; e.hit = 6;
         shieldEl.classList.add("hit"); setTimeout(() => shieldEl.classList.remove("hit"), 120);
         beep(1200, .06, "triangle", .06); noise(.1, .15, 4000);
@@ -8156,7 +8158,7 @@ function fps(root) {
   let user = null, prof = blankProf(), testMode = false, shieldUses = 0, testOK = false, demoOn = false, testPw = "";   // testPw：届いたお願いを見るときにだけ使う（保存しない）   // demoOn：デモ版1.3ver（1〜15面・ハンター／ガンテツ／エンジニアだけ）
   const DEMO_GO = "デモ版1.3ver スタート", DEMO_LAST = 15;
   // 最初はロックされているキャラと、解放の条件
-  const UNLOCK = { tokko: { text: "ガンテツで WAVE 15 をクリアすると解放" }, spec: { text: "ハンターで光のシールドを1プレイで10回使うと解放" } };
+  const UNLOCK = { tokko: { text: "ガンテツで WAVE 15 をクリアすると解放" }, spec: { text: "ハンターでシールドを1プレイで10回使うと解放" } };
   const realLocked = k => !!UNLOCK[k] && !prof.unlocks[k];   // 本当に解放されているか
   const isLocked = k => realLocked(k) && !testOK;            // テスト用パスワードのあとは、テストのためだけに選べる
   // ユーザー名だけで登録できるように、Supabase には名前から作ったメールアドレスで登録する（メールは送らない）

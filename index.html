@@ -2885,24 +2885,25 @@ function fps(root) {
   }
   // ハンターの強化（そのプレイで、5面・10面・20面をクリアすると強くなる）
   // 1：ハンドガンが1回押すと3連射 / 2：マシンガンの威力2倍 / 3：ショットガンの連射が速く、1回に入る弾が10発
-  const hunterLv = () => chr !== "hunter" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
+  // テスト用のデモンストレーション君は、どの武器も最初から全部強化ずみ
+  const hunterLv = () => chr === "demo" ? 3 : chr !== "hunter" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
   // ガンテツの強化：1（5面クリア）ナイフで切り抜け / 2（10面）ネイルガンの釘が刺さると燃える / 3（20面）チェンソーを投げると刺さる
-  const bruteLv = () => chr !== "brute" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
+  const bruteLv = () => chr === "demo" ? 3 : chr !== "brute" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
   const ORBIT_T = 720, ORBIT_R = 1.3, ORBIT_DMG = 4, SLASH_DMG = 4;   // スコップは12秒回る
   let orbitA = 0, dashKind = "";
   const orbiting = () => chr === "brute" && bruteLv() >= 2 && arms[cur] && arms[cur].id === "shovel" && state === "play";
   // エンジニアの強化：1（5面クリア）敵がタレットに吸い寄せられる・タレットは12秒 / 2（10面）二連が三連に / 3（20面）ヒーラーで最大体力より上まで回復
-  const engLv = () => chr !== "eng" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
+  const engLv = () => chr === "demo" ? 3 : chr !== "eng" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
   const LURE_LIFE = 720, LURE_R = 9;
   const turShots = t => t.type === "twin" && engLv() >= 2 ? 3 : TUR[t.type].shots;
   const turName = k => k === "twin" && engLv() >= 2 ? "三連ガトリング" : TUR[k].name;
   // 特攻隊の強化：1（5面クリア）タックルのあと、まわりの敵をはじき飛ばす / 2（10面）ラッシュは押さなくても自動でパンチ連打・走らずにふつうに動ける
   // 3（20面）タックルヒーラー中は、敵がかべを通りぬけて自分に引き寄せられる。体力が満タンなら、敵を倒すたびに最大体力 +1（25まで）
-  const tokkoLv = () => chr !== "tokko" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
+  const tokkoLv = () => chr === "demo" ? 3 : chr !== "tokko" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
   const TOKKO_MAXCAP = 25;
   // スペックの強化：1（5面クリア）魔法陣が足もとから前へ3連発 / 2（10面）破壊球が大きくなり、範囲内の敵をのみこんで消す
   // 3（20面）時止め中に剣を振ると、いちばん近い敵の前にワープして切る（時が動き出すまでくりかえす）
-  const specLv = () => chr !== "spec" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
+  const specLv = () => chr === "demo" ? 3 : chr !== "spec" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
   let warpChain = false;
   const magOf = id => id === "sg" && hunterLv() >= 3 ? 10 : id === "mg" && hunterLv() >= 2 ? WEAPONS.mg.mag * 2 : WEAPONS[id].mag;   // 強化マシンガンは装填数2倍
   let burstLeft = 0;
@@ -4980,7 +4981,7 @@ function fps(root) {
   function ammoHud() {
     const a = arms[cur], W = WEAPONS[a.id];
     const spl = chr === "spec" ? (specFinal() ? "流星" : timeStopT > 0 ? "剣" : "魔法陣") : null;
-    const up = (chr === "brute" && ((a.id === "knife" && bruteLv() >= 1) || (a.id === "shovel" && bruteLv() >= 2) || (a.id === "nail" && bruteLv() >= 2) || (a.id === "saw" && bruteLv() >= 3))) || chr === "hunter" && ((a.id === "pistol" && hunterLv() >= 1) || (a.id === "mg" && hunterLv() >= 2) || (a.id === "sg" && hunterLv() >= 3));
+    const up = ((chr === "brute" || chr === "demo") && ((a.id === "knife" && bruteLv() >= 1) || (a.id === "shovel" && bruteLv() >= 2) || (a.id === "nail" && bruteLv() >= 2) || (a.id === "saw" && bruteLv() >= 3))) || (chr === "hunter" || chr === "demo") && ((a.id === "pistol" && hunterLv() >= 1) || (a.id === "mg" && hunterLv() >= 2) || (a.id === "sg" && hunterLv() >= 3));
     wnameEl.textContent = machineOn() ? "パンチマシン" : spl ? (spl === "剣" ? "時止めの剣" : spl) : W.name + (up ? (a.id === "pistol" ? "（3連射）" : a.id === "knife" ? "（切り抜け）" : a.id === "shovel" ? "（回る）" : a.id === "nail" ? "（炎上）" : "＋") : "");
     fireBtn.textContent = machineOn() ? "パンチ" : spl || C().fire;
     if (chr === "spec" && (specFinal() || timeStopT <= 0)) cntEl.innerHTML = `エネルギー <b class="${energy < CH_COST[0] ? "empty" : ""}">${Math.ceil(energy)}</b>` + (chargeT >= 0 ? `<br><small>チャージ ${"■".repeat(chargeLv + 1)}${"□".repeat(4 - chargeLv)} ×${CH_MULT[chargeLv]}</small>` : "");

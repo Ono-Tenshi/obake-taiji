@@ -232,6 +232,23 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps .dot-over p{max-width:90vw}
 
 .fps-dot{position:absolute;left:50%;top:50%;z-index:2;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #000;pointer-events:none}
+/* ハンドガンの照準（腰だめ：広い十字。構えると小さく点つき、敵に重なると赤） */
+.fps-xh{position:absolute;left:50%;top:50%;z-index:2;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none;display:none;transform:scale(var(--sp,1));transition:transform .08s;image-rendering:auto}
+.fps-xh.ads{width:46px;height:46px;margin:-23px 0 0 -23px}
+#fps.hg-xh .fps-xh{display:block}
+#fps.hg-xh .fps-dot{display:none}
+#fps.fcine .fps-xh{visibility:hidden}
+/* スマホ：構えボタン（ハンターだけ。うつボタンのすぐ上） */
+.fps-aim{position:absolute;z-index:6;display:none;border-radius:50%;border:3px solid #fff;color:#fff;font:15px "DotGothic16",monospace;padding:0;touch-action:none;background:rgba(60,60,70,.55);
+  width:72px;height:72px;right:calc(max(18px,env(safe-area-inset-right)) + 20px);bottom:max(148px,calc(env(safe-area-inset-bottom) + 140px))}
+.fps-aim.on{background:rgba(255,210,63,.8);color:#111;border-color:#ffd23f}
+.fps-aim.off{opacity:.35}
+@media (pointer:coarse){
+  #fps:not(.is-brute):not(.is-eng):not(.is-tokko):not(.is-spec) .fps-aim{display:block}
+  #fps.is-hunter .fps-knife{display:none}   /* ハンターはナイフなし：そこに構えボタン */
+  #fps.is-hunter .fps-aim{width:82px;height:82px;font-size:16px;right:calc(max(18px,env(safe-area-inset-right)) + 124px);bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px))}
+}
+#fps.fcine .fps-aim,#fps.epi-down .fps-aim{visibility:hidden}
 .fps-map{position:absolute;left:16px;top:48px;z-index:4;width:130px;height:130px;image-rendering:pixelated;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.5);pointer-events:none}
 @media (max-width:640px){.fps-map{width:76px;height:76px}}
 #fps.fcine .fps-map,#fps.fcine .fps-ammo,#fps.fcine .fps-dot{visibility:hidden}   /* ボスの登場演出中はマップと武器を出さない */
@@ -647,6 +664,7 @@ function fps(root) {
   root.insertAdjacentHTML("beforeend", `
     <canvas id="fpsc"></canvas>
     <div class="fps-dot"></div>
+    <img class="fps-xh" id="fxh" alt="" draggable="false">
     <div class="fps-hs" id="fhs">HEADSHOT</div>
     <canvas class="fps-map" id="fmap" width="86" height="86"></canvas>
     <div class="dot-hud"><span>SCORE <b id="fsc">0</b></span><span class="life" id="flife">♥♥♥</span><span>WAVE <b id="fwv">1</b></span><span><b id="ffl">館</b></span><span>HI <b id="fhi">0</b></span></div>
@@ -659,6 +677,7 @@ function fps(root) {
     <button class="fps-fire" id="ffire" type="button" aria-label="うつ">うつ</button>
     <button class="fps-knife" id="fknife" type="button" aria-label="ナイフ">ナイフ</button>
     <button class="fps-rl" id="frl" type="button" aria-label="リロード">R</button>
+    <button class="fps-aim" id="faim" type="button" aria-label="構える">構え</button>
     <button class="fps-orbbtn" id="forbb" type="button" aria-label="光の球を投げる">球</button>
     <button class="fps-throw" id="fthrow" type="button" aria-label="武器を投げる">投げ</button>
     <button class="fps-hat" id="fhat" type="button" aria-label="帽子を使う">帽子</button>
@@ -748,6 +767,7 @@ function fps(root) {
   brightIn.addEventListener("change", () => { bright = brightIn.checked; brightV.textContent = bright ? "ON" : "OFF"; try { localStorage.setItem("asobi-fps-bright", bright ? "1" : "0"); } catch (e) {} });
   const hsEl = $("#fhs", root), shieldEl = $("#fshield", root);
   const flEl = $("#ffl", root), flashEl = $("#fflash", root), orbBtn = $("#forbb", root), orbnEl = $("#forbn", root);
+  const aimBtn = $("#faim", root), xhEl = $("#fxh", root);
   const knifeBtn = $("#fknife", root), rlBtn = $("#frl", root), ammoEl = $("#fammo", root), wnameEl = $("#fwname", root), cntEl = $("#fcnt", root), rltEl = $("#frlt", root), swEl = $("#fsw", root);
   const STEP = 1000 / 60, coarse = matchMedia("(pointer:coarse)").matches;
   let hi = 0; try { hi = +localStorage.getItem("asobi-fps-hi") || 0; } catch (e) {}
@@ -862,8 +882,8 @@ function fps(root) {
     spec: "なんでもダルいと思っている大学生。幼いころに自分が能力者だとしり、何事にもやる気が起きなくなる。幼馴染の行方が分からなくなり、友人から館に向かったことを聞き向かう。" };
   const CHARS = {
     hunter: { name: "ハンター", life: 4, cap: 10, base: "pistol", drops: ["mg", "sg"], orb: true, fire: "うつ",
-      pc: "<span class=\"kr\"><em>左クリック</em>射撃</span><span class=\"kr\"><em>右クリック</em>ナイフ</span><span class=\"kr\"><em>Rキー</em>リロード</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Cキー</em>シールド</span>",
-      sp: "うつ・ナイフ・R・盾のボタン　弾数をタップで持ちかえ" },
+      pc: "<span class=\"kr\"><em>左クリック</em>射撃</span><span class=\"kr\"><em>右クリック</em>構える（長押し）</span><span class=\"kr\"><em>Rキー</em>リロード</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Cキー</em>シールド</span>",
+      sp: "うつ・構え・R・盾のボタン　構えはもう一回押すともどる　弾数をタップで持ちかえ" },
     brute: { name: "ガンテツ", life: 8, cap: 15, base: "knife", drops: ["shovel", "saw"], orb: false, fire: "こうげき",
       pc: "<span class=\"kr\"><em>左クリック</em>攻撃</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Xキー</em>必殺技</span><span class=\"kr\"><em>Gキー</em>武器を投げる（ボス戦）</span>",
       sp: "こうげき（チェンソーは長押し）・必殺のボタン　武器表示をタップで持ちかえ" },
@@ -902,7 +922,7 @@ function fps(root) {
       else cn.parentNode.style.display = "none";
     }
     fireBtn.textContent = C().fire; fireBtn.setAttribute("aria-label", C().fire);
-    root.classList.toggle("is-brute", chr === "brute"); root.classList.toggle("is-eng", chr === "eng"); root.classList.toggle("is-tokko", chr === "tokko");
+    root.classList.toggle("is-hunter", chr === "hunter"); root.classList.toggle("is-brute", chr === "brute"); root.classList.toggle("is-eng", chr === "eng"); root.classList.toggle("is-tokko", chr === "tokko");
     root.classList.toggle("is-spec", chr === "spec");
     knifeBtn.textContent = chr === "tokko" ? "ヒール" : chr === "spec" ? "時止め" : "ナイフ";
     try { updateCont(); } catch (e) {}   // そのキャラの「つづきから」
@@ -3187,6 +3207,7 @@ function fps(root) {
     vacT = 0; infClock = 0; infNow = false; lifeEl.classList.remove("infected");
     rocketReady = false; rocketHold = 0; moonGoneW = -1; bgmBoss = null; bgmRestart = true; labCaps = []; labWrecks = []; labFx = []; labBeams = []; drC = null; drArm = null; grabT = 0; labOn = false; rockets = []; booms = []; boomFlash = 0; goo = []; turBonus = 0; dashReach = 1; rushLong = false; fieldK = 0; bossSaid = new Set(); hornGot = false; ending = false; epi = null; epiWait = false; shIntro = null; shSplit = null; shDeath = null; nkEyeGot = false; hatHave = false; shAlly = null; bbHold = 0; bbC = null; zC = null; bbArenaOn = false; zT = null; gz = null; gzD = null; gzDoorAt = null; mClone = null; mpUses = 0; gzTallK = 0; cineDark = 0; reviveHave = false; nk = null; nkK = 0; bbSp = []; bbSplat = []; bbFall = []; aotWaves = []; aotTurs = []; aotShots = []; aotMets = []; bossEl.classList.remove("unk"); root.classList.remove("epi-down"); overEl.classList.remove("theend");
     for (const k in WEAPONS) { const W = WEAPONS[k]; if (W.dmg0 === undefined) W.dmg0 = W.dmg; W.dmg = nsOn && NSW[k] !== undefined ? NSW[k] : W.dmg0; }
+    aimHold = false; aimTog = false; aimT = 0;
     enemies = []; score = 0; maxLife = lifeOf(); life = maxLife; wave = 0; inv = 0; frame = 0; cool = 0; flash = 0; recoil = 0; bob = 0; nextWaveAt = 0; firing = false; boss = null;
     drops = []; orbs = []; orbCount = C().orb ? 1 : 0; sawT = 0; travelCool = 0; camZ = 0; climb = null; special = 3; shakeT = 0; corpses = []; riseAt = 0;
     redCircles = []; circles = []; balls = []; meteors = []; timeStopT = 0; ballN = 0; tstopN = 0; swordT = 0; castT = 0; iceT = 0; iceCd = 0; warpChain = false; energy = EN_MAX; chargeT = -1; chargeLv = 0; enNext = 0; shieldUses = 0;
@@ -4577,6 +4598,7 @@ function fps(root) {
     if (nv) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(110,255,130)"; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = "rgba(40,255,90,.07)"; g.fillRect(0, 0, RW, RH); }   // 緑の暗視の視界
     const cine = cineOn(); root.classList.toggle("fcine", cine);
     if (!(epi && epi.down) && !gz && (!cine || (bbC && bbC.gun) || (zC && zC.gun) || (zT && zT.gun))) drawGun();
+    xhUpdate();
     if (gz && gz.mount && GATH.complete && GATH.naturalWidth) { const w = RW * .62, h = w * GATH.naturalHeight / GATH.naturalWidth, sx = (Math.random() - .5) * recoil * RW / 400; g.drawImage(GATH, RW / 2 - w / 2 + sx, RH - h * .78 + recoil * RW / 300, w, h); if (flash > 0) { g.fillStyle = "rgba(255,220,120,.06)"; g.fillRect(0, 0, RW, RH); } }   // ガトリングの手元
     if (zC && zC.green > 0) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = `rgba(${255 - 170 * zC.green | 0},255,${255 - 170 * zC.green | 0},1)`; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = `rgba(60,200,70,${.22 * zC.green})`; g.fillRect(0, 0, RW, RH); }   // 気分が悪い：視界が緑に   // たおれたら銃は見えない（ボスの登場演出中も出さない）
     if (boomFlash > 0) { g.fillStyle = `rgba(255,${190 + boomFlash * 2},120,${Math.min(.8, boomFlash / 26 * .8)})`; g.fillRect(0, 0, RW, RH); }   // 爆発の光
@@ -4628,6 +4650,46 @@ function fps(root) {
       g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore();
     });
   }
+  // ---- ハンドガンの「構え」：もらったモーション画像（0〜6：腰だめから持ち上げる／7〜13：のぞきこむ）----
+  // [幅, 高さ, 照門の x, y（割合）, 銃口の x, y（割合）]
+  const HG_META = [[379,279,0.475,0.09,0.013,0.104],[325,295,0.443,0.095,0.028,0.142],[299,308,0.472,0.097,0.03,0.153],[277,309,0.415,0.065,0.036,0.152],[275,308,0.422,0.049,0.029,0.146],[277,308,0.408,0.045,0.029,0.146],[256,306,0.395,0.036,0.039,0.154],[270,259,0.589,0.035,0.589,0.035],[265,258,0.558,0.031,0.558,0.031],[271,259,0.561,0.035,0.561,0.035],[277,261,0.502,0.034,0.502,0.034],[266,259,0.504,0.019,0.504,0.019],[271,259,0.528,0.019,0.528,0.019],[287,258,0.491,0.019,0.491,0.019]];
+  const HG = { fr: [], xh: [], left: 17, ok: false };
+  for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { HG.fr[k] = { w: HG_META[k][0], h: HG_META[k][1], canvas: im }; if (--HG.left === 0) HG.ok = true; }; im.src = `hg/hg_${String(k).padStart(2, "0")}.webp`; }
+  for (let k = 0; k < 3; k++) { const im = new Image(); im.onload = () => { if (--HG.left === 0) HG.ok = true; }; im.src = `hg/xh_${k}.webp`; HG.xh[k] = im.src; }
+  let aimHold = false, aimTog = false, aimT = 0;   // aimHold：右クリック長押し（パソコン）／aimTog：構えボタン（スマホ）／aimT：0（腰だめ）〜13（構えた）
+  const HG_LAST = 13, AIM_SPREAD = .045;   // 構えていないときのずれ（画面の幅に対する割合。近い敵には当たるくらい）
+  const aimCan = () => HG.ok && state === "play" && arms[cur] && arms[cur].id === "pistol" && reloadT === 0 && knifeT === 0 && !rocketOn() && !machineOn() && chr !== "spec";
+  const aiming = () => aimT >= HG_LAST - 2;
+  function aimTick() {
+    const want = (aimHold || aimTog) && aimCan() ? HG_LAST : 0;
+    if (aimT < want) aimT = Math.min(want, aimT + 1); else if (aimT > want) aimT = Math.max(want, aimT - 1.4);
+    aimBtn.classList.toggle("on", aimTog); aimBtn.classList.toggle("off", !(arms[cur] && arms[cur].id === "pistol"));
+  }
+  function drawHG(m, bobY, rl) {
+    const k = Math.max(0, Math.min(HG_LAST, Math.round(aimT))), a = HG.fr[k], M = HG_META[k], t = k / HG_LAST;
+    // 照門（のぞくところ）の位置：腰だめは右下 → 構えると画面のまんなか（照準のすぐ下）
+    const ax = RW * (k < 7 ? .66 - .12 * (k / 6) : .51 - .01 * ((k - 7) / 6)), ay = RH * (k < 7 ? .62 - .04 * (k / 6) : .565 - .035 * ((k - 7) / 6));
+    const s = (RH * 1.03 - ay) / ((1 - M[3]) * M[1]), W = M[0] * s, H = M[1] * s;
+    const kick = recoil * RW / (k >= 7 ? 420 : 300), rot = -recoil * (k >= 7 ? .006 : .014);
+    const left = ax - M[2] * W, top = ay - M[3] * H + kick + bobY * (1 - t * .7) + rl * RH * .35;
+    blitArt(a, left + W / 2, top + H / 2, W, rot, false, m);
+    if (flash > 0) {   // 撃った瞬間：銃口に火花
+      const mx = left + M[4] * W, my = top + M[5] * H - (k >= 7 ? RH * .02 : 0), r = RW * (k >= 7 ? .035 : .05);
+      g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(mx, my, 0, mx, my, r);
+      gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(.35, "rgba(255,190,60,.9)"); gr.addColorStop(1, "rgba(255,110,0,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore();
+    }
+  }
+  // 照準：腰だめは広い十字、構えると点つき、構えて敵に重なると赤
+  let xhKey = -1, xhOnFoe = false;
+  function xhUpdate() {
+    const on = HG.ok && arms[cur] && arms[cur].id === "pistol" && (state === "play" || state === "pause") && chr !== "spec";
+    root.classList.toggle("hg-xh", !!on); if (!on) return;
+    if (frame % 3 === 0) { const px = RW / 2, py = RH / 2; xhOnFoe = aim().some(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot); }
+    const key = aiming() ? (xhOnFoe ? 2 : 1) : 0;
+    if (key !== xhKey) { xhKey = key; xhEl.src = HG.xh[key]; xhEl.classList.toggle("ads", key > 0); }
+    xhEl.style.setProperty("--sp", (1 + (1 - aimT / HG_LAST) * .5).toFixed(2));
+  }
   function drawGunArt() {
     if (rocketOn()) { drawRocketArt(); return true; }
     const id = arms[cur].id, a = ART[ART_NAME[id]]; if (!a) return false;
@@ -4646,6 +4708,11 @@ function fps(root) {
       return true;
     }
     const rl = reloadT > 0 ? Math.sin((1 - reloadT / W.reload) * Math.PI) : 0;
+    if (id === "pistol" && HG.ok) {   // ハンドガン：もらったモーション画像（腰だめ⇔構え）
+      drawHG(m, bobY, rl);
+      if (knifeT > 0 && ART["ナイフ"]) { const p = 1 - knifeT / 18; blitArt(ART["ナイフ"], RW * (.8 - p * .45), RH * (.62 - Math.sin(p * Math.PI) * .08), RW * .26, -.9 + p * 1.4, true, m); }
+      return true;
+    }
     // 銃は「構え」の形（右下から照準の方へ銃口が向く）。撃つと銃口がはね上がる
     const size = { pistol: .34, mg: .42, sg: .5 }[id] * RW * (coarse ? .9 : 1), ah = size * a.h / a.w, rot = recoil * .018;
     const meta = (window.ASSET_META || {})[ART_NAME[id]] || { mx: 0, my: .1 };
@@ -4823,9 +4890,9 @@ function fps(root) {
   }
   const isBoss = e => e.type === "doctor" || ["shadow", "flesh", "dog", "tree", "cloak", "knight", "demon", "hand", "snake", "snakeb", "aot"].includes(e.type);
   // 照準が敵の「頭」に重なっているか
-  function headHit(o) {
+  function headHit(o, py = RH / 2) {
     const z = HEAD[o.e.type]; if (!z || o.bot <= o.top) return false;
-    const f = (RH / 2 - o.top) / (o.bot - o.top);
+    const f = (py - o.top) / (o.bot - o.top);
     return f >= z[0] && f <= z[1];
   }
   let hsTimer = 0;
@@ -4834,7 +4901,7 @@ function fps(root) {
     beep(1500, .05, "square", .05); setTimeout(() => beep(1900, .06, "square", .04), 50);
   }
   // 当たったときのダメージ：頭は150％、頭以外は70％
-  function hitWith(o, base) { const hs = headHit(o); if (!(TYPES[o.e.type].armor && !hs)) bleedAt(o, hs ? 34 : 20); hitHead(o.e, base, hs); }
+  function hitWith(o, base, py) { const hs = headHit(o, py); if (!(TYPES[o.e.type].armor && !hs)) bleedAt(o, hs ? 34 : 20); hitHead(o.e, base, hs); }
   // 撃ったところから血が飛びちる（画面の上で、少し落ちながら消える）
   let gore = [];
   let bloodAt = -9;
@@ -4990,8 +5057,12 @@ function fps(root) {
           else { bleedAt(o, 24); damage(o.e, f >= 1 ? o.e.hp : Math.max((o.e.maxhp || o.e.hp) * f, .1)); }
         });
     } else {
-      const best = list.filter(o => o.vis && Math.abs(o.cx - RW / 2) < o.w * o.e.hitW && o.top <= RH / 2 && RH / 2 <= o.bot && (o.e.giant ? RH / 2 < wtop[RW >> 1] : o.tY < zbuf[RW >> 1]) && (!newOn() || !GUN_RNG[a.id] || o.tY < GUN_RNG[a.id])).sort((p, q) => p.tY - q.tY)[0];   // テスト用：射程より遠い敵には当たらない
-      if (best) hitWith(best, W.dmg * (a.id === "mg" && hunterLv() >= 2 ? (newOn() ? 1.5 : 2) : 1) * (newOn() && a.id === "pistol" && hunterLv() >= 1 ? .6 : 1));   // 強化マシンガンは威力2倍（テスト用は1.5倍）／テスト用：3連射のハンドガンは1発0.6
+      // ハンドガン：構えていないと、照準から少しずれて飛ぶ（構えるほどまっすぐ）
+      let px = RW / 2, py = RH / 2;
+      if (a.id === "pistol" && HG.ok && chr !== "spec") { const r = RW * AIM_SPREAD * (1 - aimT / HG_LAST) * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2; px += Math.cos(th) * r; py += Math.sin(th) * r; }
+      const pxi = Math.max(0, Math.min(RW - 1, px | 0));
+      const best = list.filter(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot && (o.e.giant ? py < wtop[pxi] : o.tY < zbuf[pxi]) && (!newOn() || !GUN_RNG[a.id] || o.tY < GUN_RNG[a.id])).sort((p, q) => p.tY - q.tY)[0];   // テスト用：射程より遠い敵には当たらない
+      if (best) hitWith(best, W.dmg * (a.id === "mg" && hunterLv() >= 2 ? (newOn() ? 1.5 : 2) : 1) * (newOn() && a.id === "pistol" && hunterLv() >= 1 ? .6 : 1), py);   // 強化マシンガンは威力2倍（テスト用は1.5倍）／テスト用：3連射のハンドガンは1発0.6
       else if (a.id === "pistol" && moonHit()) { burstLeft = 0; getRocket(); }   // 空の月に当たった
     }
     if (a.ammo === 0) startReload();
@@ -5350,6 +5421,7 @@ function fps(root) {
     if (chr === "spec") { useTimeStop(); return; }  // スペック：F / E / 右クリック / 時止めボタン
     if (chr === "brute") { wantShot = true; return; }   // ガンテツは右クリックもふつうのこうげき
     if (C().eng) { placeTurret(); return; }               // エンジニアはタレットを置く
+    if (chr === "hunter") return;   // ハンターはナイフなし（右クリック・構えボタンで構える）
     if (knifeT > 0 || state !== "play") return;
     knifeT = 18; lastMeleeF = frame; SE("knife", () => noise(.12, .25, 5000));
     // ナイフ：目の前（2.4マス以内）の敵1体に3ダメージ。オバケは一撃
@@ -7688,10 +7760,11 @@ function fps(root) {
     const len = Math.hypot(f, s);
     if (len > 1) { f /= len; s /= len; }
     if (len > .05) {
-      const sp = runRush ? RUSH_SP : .068 * (stage === "final" ? 1.25 : 1) * (nsOn ? 1.2 : 1), dx = Math.cos(P.a), dy = Math.sin(P.a);   // ラスボス戦は歩く速さ1.25倍・テスト用は1.2倍
+      const sp = runRush ? RUSH_SP : .068 * (stage === "final" ? 1.25 : 1) * (nsOn ? 1.2 : 1) * (aimT > 6 ? .6 : 1), dx = Math.cos(P.a), dy = Math.sin(P.a);   // ラスボス戦は歩く速さ1.25倍・テスト用は1.2倍
       moveBy(P, (dx * f - dy * s) * sp, (dy * f + dx * s) * sp);
       bob += .22 * Math.min(1, len);
     }
+    aimTick();
     if (knifeT) knifeT--; if (sawT) sawT--; if (travelCool && !climb) travelCool--; if (shakeT) shakeT--;
     if (reloadT > 0 && --reloadT === 0) finishReload();
     updateOrbs();
@@ -8036,18 +8109,20 @@ function fps(root) {
     if (!coarse && document.pointerLockElement !== cv) { lockOn(); return; }
     if (gz) { firing = true; wantShot = true; return; }   // 巨大ゾンビから逃げているあいだは、どのボタンもダッシュ（ガトリングでは撃つ）
     if (e.button === 2 && chr === "tokko") { if (machineOn()) guarding = true; else useHealer(); return; }   // 右クリック：ふだんはタックルヒーラー   // 特攻隊：ラスボス戦は右クリック長押しでガード
+    if (e.button === 2 && chr === "hunter") { if (arms[cur].id === "pistol" && HG.ok) aimHold = true; return; }   // ハンター：右クリック長押しで構える（ナイフはなし）
+    if (e.button === 2 && chr === "demo" && arms[cur].id === "pistol" && HG.ok) { aimHold = true; return; }
     if (e.button === 2) { if (chr === "brute") { if (canThrow()) throwWeapon(); else { firing = true; wantShot = true; } } else knife(); return; }   // 右クリック：ハンターはナイフ、ガンテツはこうげき、エンジニアはタレットを置く
     if (e.button === 0) { firing = true; wantShot = true; }
   });
   cv.addEventListener("contextmenu", e => e.preventDefault());
   const onWheel = e => { if (state === "play" && document.pointerLockElement === cv && Math.abs(e.deltaY) > 20) switchWeapon(); };
   addEventListener("wheel", onWheel, { passive: true });
-  const onMouseUp = e => { if (!coarse && (e.button === 0 || e.button === 2)) firing = false; if (e.button === 2) guarding = false; };
+  const onMouseUp = e => { if (!coarse && (e.button === 0 || e.button === 2)) firing = false; if (e.button === 2) { guarding = false; aimHold = false; } };
   addEventListener("mouseup", onMouseUp);
   // Esc で見回しが外れたら一時停止（ここで感度も変えられる）
   const onLock = () => {
     if (!coarse && state === "play" && document.pointerLockElement !== cv) {
-      state = "pause"; firing = false; goBtn.textContent = "つづける"; startEl.classList.add("on", "paused");
+      aimHold = false; state = "pause"; firing = false; goBtn.textContent = "つづける"; startEl.classList.add("on", "paused");
     }
   };
   document.addEventListener("pointerlockchange", onLock);
@@ -8138,6 +8213,8 @@ function fps(root) {
   addEventListener("pointermove", onPMove); addEventListener("pointerup", onPUp); addEventListener("pointercancel", onPUp);
   fireBtn.addEventListener("pointerdown", e => { e.preventDefault(); fireBtn.setPointerCapture?.(e.pointerId); firing = true; wantShot = true; fireBtn.classList.add("on"); });
   knifeBtn.addEventListener("pointerdown", e => { e.preventDefault(); knife(); });
+  aimBtn.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (state === "play") aimTog = !aimTog; });   // スマホ：構える／もどす
+  aimBtn.addEventListener("contextmenu", e => e.preventDefault());
   rlBtn.addEventListener("pointerdown", e => { e.preventDefault(); startReload(); });
   orbBtn.addEventListener("pointerdown", e => {
     e.preventDefault();

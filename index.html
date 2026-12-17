@@ -2896,7 +2896,7 @@ function fps(root) {
   const engLv = () => chr === "demo" ? 3 : chr !== "eng" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
   const LURE_LIFE = 720, LURE_R = 9;
   const turShots = t => t.type === "twin" && engLv() >= 2 ? 3 : TUR[t.type].shots;
-  const turName = k => k === "twin" && engLv() >= 2 ? "三連ガトリング" : TUR[k].name;
+  const turName = k => TUR[k].name;
   // 特攻隊の強化：1（5面クリア）タックルのあと、まわりの敵をはじき飛ばす / 2（10面）ラッシュは押さなくても自動でパンチ連打・走らずにふつうに動ける
   // 3（20面）タックルヒーラー中は、敵がかべを通りぬけて自分に引き寄せられる。体力が満タンなら、敵を倒すたびに最大体力 +1（25まで）
   const tokkoLv = () => chr === "demo" ? 3 : chr !== "tokko" ? 0 : wave > 20 ? 3 : wave > 10 ? 2 : wave > 5 ? 1 : 0;
@@ -2911,7 +2911,7 @@ function fps(root) {
   // エンジニアのタレット：life＝こわれるまで（1秒=60）/ shots＝1回で撃つ敵の数 / heal＝回復タレット
   const TUR = {
     gat: { name: "ガトリング", life: 1200, shots: 1 },        // 20秒
-    twin: { name: "二連ガトリング", life: 1080, shots: 2 },   // 18秒
+    twin: { name: "ラジコン", life: 1080, shots: 2 },   // 中の名前は twin のまま：自分で操縦する小さなガトリング車（25秒）
     heal: { name: "ヒーラー", life: 900, heal: true },        // 15秒
   };
   const TUR_RANGE = 8, TUR_DMG = .45, TUR_COOL = 9, TUR_MAX = 4, HEAL_R = 3, HEAL_EVERY = 300, HEAL_MAX = 4, CRATES = 4, SHIELD_TIME = 480, SHIELD_COST = 150;
@@ -2953,7 +2953,12 @@ function fps(root) {
     }, true),
   };
   { const im = new Image(); im.onload = () => { try { PICK.nail = aotCut(im, 1)[0]; } catch (er) {} }; im.src = "hg/nail_pick.webp"; }   // 落ちているネイルガン
-  [["mg", "マシンガン"], ["sg", "ショットガン"], ["shovel", "スコップ"], ["saw", "チェンソー"], ["twin", "二連ガトリング"], ["heal", "ヒーラー"], ["orb", "シールド"]].forEach(([k, n]) => { if (ART["落とし物_" + n]) PICK[k] = ART["落とし物_" + n]; });
+  PICK.twin = fromDraw(24, 14, c => {   // 落ちているラジコン（小さなガトリング車）
+    c.fillStyle = "#5a6068"; c.fillRect(3, 6, 18, 5); c.fillStyle = "#3a3f45"; c.fillRect(6, 3, 9, 4);
+    c.fillStyle = "#1c1e22"; c.fillRect(14, 4, 9, 2); [5, 18].forEach(x => { c.beginPath(); c.arc(x, 11, 2.6, 0, 7); c.fill(); });
+    c.fillStyle = "#e8b830"; c.fillRect(4, 7, 3, 1);
+  }, true);
+  [["mg", "マシンガン"], ["sg", "ショットガン"], ["shovel", "スコップ"], ["saw", "チェンソー"], ["heal", "ヒーラー"], ["orb", "シールド"]].forEach(([k, n]) => { if (ART["落とし物_" + n]) PICK[k] = ART["落とし物_" + n]; });
   PICK.horn = HORN;   // ラスボスの青黒い角
   PICK.shhat = fromDraw(26, 16, c => {   // 影ノ男の帽子
     c.fillStyle = "#16131c"; c.beginPath(); c.ellipse(13, 12, 12.5, 3.5, 0, 0, 7); c.fill();
@@ -3203,7 +3208,12 @@ function fps(root) {
   let turrets = [], crates = [], tInv = { gat: 0, twin: 0, heal: 0 }, tSel = "gat", crateNext = 0;   // エンジニア   // たおれているゾンビと、次に起き上がる時間（20秒おき）
   const RISE_EVERY = 1200;  // ガンテツの必殺技の残り回数と、画面のゆれ
   const EYE_H = .72;   // 目の高さ（敵の目線くらい。前は0.5）
-  const eye = () => EYE_H + camZ;
+  // ラジコン（エンジニア）
+  const RC_TIME = 1500, RC_ST = 40, RC_EYE = .18, RC_RANGE = 8, RC_DMG = .4;   // 25秒／砂嵐の長さ／目線の高さ／射程／1発の威力
+  let rc = null;
+  const rcDrive = () => !!rc && rc.t >= RC_ST && rc.t < RC_ST + RC_TIME;
+  const rcLow = () => !!rc && rc.t >= RC_ST / 2 && rc.t < RC_ST * 1.5 + RC_TIME;   // 砂嵐のまんなかで目線が切りかわる
+  const eye = () => (rcLow() ? RC_EYE : EYE_H) + camZ;   // ラジコン操縦中は低い目線
   const keys = {};
   const mv = { f: 0, s: 0 };       // スマホのスティック（前後・左右）
   function reset() {
@@ -3215,7 +3225,7 @@ function fps(root) {
     for (const k in WEAPONS) { const W = WEAPONS[k]; if (W.dmg0 === undefined) W.dmg0 = W.dmg; W.dmg = nsOn && NSW[k] !== undefined ? NSW[k] : W.dmg0; }
     aimHold = false; aimTog = false; aimT = 0;
     enemies = []; score = 0; maxLife = lifeOf(); life = maxLife; wave = 0; inv = 0; frame = 0; cool = 0; flash = 0; recoil = 0; bob = 0; nextWaveAt = 0; firing = false; boss = null;
-    drops = []; orbs = []; orbCount = C().orb ? 1 : 0; sawT = 0; travelCool = 0; camZ = 0; climb = null; special = 3; shakeT = 0; corpses = []; riseAt = 0;
+    drops = []; orbs = []; orbCount = C().orb ? 1 : 0; sawT = 0; travelCool = 0; camZ = 0; climb = null; rc = null; special = 3; shakeT = 0; corpses = []; riseAt = 0;
     redCircles = []; circles = []; balls = []; meteors = []; timeStopT = 0; ballN = 0; tstopN = 0; swordT = 0; castT = 0; iceT = 0; iceCd = 0; warpChain = false; energy = EN_MAX; chargeT = -1; chargeLv = 0; enNext = 0; shieldUses = 0;
     dashT = 0; healT = 0; healN = 0; waveN = 0; waveFx = 0; guarding = false; punchT = 0; rushT = 0; rushing = false;
     shieldT = 0; thrown = []; throwCool = 0; turrets = []; crates = []; tInv = { gat: C().eng ? 3 : 0, twin: 0, heal: 0 }; tSel = "gat"; crateNext = 0;
@@ -4134,7 +4144,7 @@ function fps(root) {
       setTimeout(() => banner(t, true), 2600); setTimeout(() => SE("upgrade", () => [660, 880, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "square", .05), i * 90))), 2600);
     }
     if (chr === "eng" && [6, 11, 21].includes(wave)) {   // エンジニアの強化
-      const t = wave === 6 ? "強化！　敵がタレットに吸い寄せられる（タレットは12秒）" : wave === 11 ? "強化！　二連ガトリングが三連に" : "強化！　ヒーラーで最大体力も上がる";
+      const t = wave === 6 ? "強化！　敵がタレットに吸い寄せられる（タレットは12秒）" : wave === 11 ? "強化！　ラジコンのガトリングが速くなる" : "強化！　ヒーラーで最大体力も上がる";
       setTimeout(() => banner(t, true), 2600); setTimeout(() => SE("upgrade", () => [660, 880, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "square", .05), i * 90))), 2600);
     }
     if (chr === "brute" && [6, 11, 21].includes(wave)) {   // ガンテツの強化
@@ -4620,6 +4630,7 @@ function fps(root) {
     if (epi && epi.grab) drawAotGrab();   // 頭をつかまれた：画面いっぱいにアオツノの顔
     if (epi && epi.fade > 0) { g.fillStyle = `rgba(0,0,0,${epi.fade})`; g.fillRect(0, 0, RW, RH); }   // たおれたあとの暗転
     if (!xhImg) { g.fillStyle = cine ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)"; g.fillRect(RW / 2, RH / 2 - 5 * c, c, 3 * c); g.fillRect(RW / 2, RH / 2 + 3 * c, c, 3 * c); }
+    if (rc) drawRCStatic();   // ラジコンの切りかえ：砂嵐
     drawMap();
   }
   // 手に持っている武器（ハンドガン / マシンガン / ショットガン）とナイフ
@@ -4820,6 +4831,95 @@ function fps(root) {
     }
     g.restore();
   }
+  // ===== エンジニア：ラジコン（小さなガトリング車を自分で操縦。25秒。ガトリングは自動で撃つ） =====
+  // 使うと砂嵐 → 低い目線（車のカメラ）になり、画面の上からガトリングが撃つ → 時間になるとまた砂嵐 → もとの場所にもどる
+  function startRC() {
+    if (rc || state !== "play" || climb || trans) return;
+    tInv.twin--; rc = { t: 0, sx: P.x, sy: P.y, sa: P.a, spv: P.pv, fl: curFl, cool: 0, fire: 0, spin: 0, tr: [] };
+    firing = false; aimHold = false; aimTog = false;
+    noise(.7, .25, 6000); banner("ラジコン発進！"); ammoHud();
+  }
+  function endRC() { if (!rc) return; P.x = rc.sx; P.y = rc.sy; P.a = rc.sa; P.pv = rc.spv; }
+  function updateRC() {
+    if (!rc) return;
+    if (state !== "play" || curFl !== rc.fl) { if (rcLow()) endRC(); rc = null; return; }
+    rc.t++;
+    if (rc.t === RC_ST * 1.5 + RC_TIME) endRC();   // 2回目の砂嵐のまんなかで、もとの場所の目線にもどる
+    if (rc.t === RC_ST + RC_TIME) { noise(.7, .25, 6000); banner("ラジコン おわり"); }
+    if (rc.t >= RC_ST * 2 + RC_TIME) { rc = null; ammoHud(); return; }
+    if (rc.tr.length) rc.tr = rc.tr.filter(r => ++r.t < 5);
+    if (rc.fire > 0) rc.fire--;
+    if (!rcDrive()) return;
+    if (rc.fire > 0) rc.spin += .6; else rc.spin += .05;
+    const left = Math.ceil((RC_ST + RC_TIME - rc.t) / 60);
+    if ((RC_ST + RC_TIME - rc.t) % 60 === 0 && left <= 5) beep(660, .05, "square", .04);   // のこり5秒から、1秒ごとに音
+    if (--rc.cool > 0) return;
+    // 前の方にいる、いちばん近い敵を自動でねらう
+    const o = aim().filter(o => o.vis && o.tY < RC_RANGE && Math.abs(o.cx - RW / 2) < RW * .32 && o.e.hp > 0).sort((p, q) => p.tY - q.tY)[0];
+    if (!o) return;
+    rc.cool = engLv() >= 2 ? 3 : 5; rc.fire = 3;   // 強化：もっと速く撃つ
+    damage(o.e, (xOn() ? .32 : RC_DMG) + turBonus, true); bossHud();
+    bleed(o.cx + (Math.random() - .5) * o.w * .3, o.top + (o.bot - o.top) * (.25 + Math.random() * .3), 5, bbBlood(o.e));
+    rc.tr.push({ x: o.cx + (Math.random() - .5) * o.w * .2, y: o.top + (o.bot - o.top) * (.3 + Math.random() * .3), t: 0 });
+    shakeT = Math.max(shakeT, 2);
+    SE("mg", () => { noise(.06, .22, 2400); beep(140, .03, "square", .03); });
+  }
+  function drawRCGun() {   // 画面の上からつき出ているガトリング（ぐるぐる回る銃身）
+    const u = RW / 320, sx = rc.fire > 0 ? (Math.random() - .5) * 3 * u : 0, sy = rc.fire > 0 ? (Math.random() - .5) * 2 * u : 0;
+    const cx = RW / 2 + sx, top = -6 * u + sy, bot = RH * .26 + sy, wT = RW * .12, wB = RW * .045;
+    g.save();
+    // 本体（上の黒いかたまり）
+    let gr = g.createLinearGradient(cx - wT, 0, cx + wT, 0); gr.addColorStop(0, "#1b1d20"); gr.addColorStop(.5, "#4a4f56"); gr.addColorStop(1, "#16181b");
+    g.fillStyle = gr; g.beginPath(); g.moveTo(cx - wT * 1.25, top); g.lineTo(cx + wT * 1.25, top); g.lineTo(cx + wT * 1.05, RH * .08 + sy); g.lineTo(cx - wT * 1.05, RH * .08 + sy); g.closePath(); g.fill();
+    // 銃身（奥へのびる。6本が回る）
+    gr = g.createLinearGradient(cx - wT, 0, cx + wT, 0); gr.addColorStop(0, "#0e0f11"); gr.addColorStop(.45, "#5d636b"); gr.addColorStop(.6, "#3a3e44"); gr.addColorStop(1, "#0c0d0f");
+    g.fillStyle = gr; g.beginPath(); g.moveTo(cx - wT, RH * .08 + sy); g.lineTo(cx + wT, RH * .08 + sy); g.lineTo(cx + wB, bot); g.lineTo(cx - wB, bot); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(0,0,0,.65)"; g.lineWidth = 1.2 * u;
+    for (let i = 0; i < 6; i++) {   // 回っている銃身のすじ
+      const ph = Math.sin(rc.spin + i * Math.PI / 3); if (Math.cos(rc.spin + i * Math.PI / 3) < 0) continue;
+      g.beginPath(); g.moveTo(cx + ph * wT * .9, RH * .08 + sy); g.lineTo(cx + ph * wB * .9, bot); g.stroke();
+    }
+    g.fillStyle = "#2a2d31"; g.fillRect(cx - wT * .72, RH * .15 + sy, wT * 1.44, 3 * u);   // 銃身をまとめる輪
+    g.fillStyle = "#101113"; g.beginPath(); g.ellipse(cx, bot, wB * 1.1, wB * .5, 0, 0, 7); g.fill();   // 銃口
+    if (rc.fire > 0) {   // 撃っているとき：銃口の光と火花
+      const r = RW * .05, gl = g.createRadialGradient(cx, bot, 0, cx, bot, r); gl.addColorStop(0, "rgba(255,245,200,.95)"); gl.addColorStop(.4, "rgba(255,170,60,.8)"); gl.addColorStop(1, "rgba(255,90,0,0)");
+      g.globalCompositeOperation = "lighter"; g.fillStyle = gl; g.beginPath(); g.arc(cx, bot, r, 0, 7); g.fill();
+      for (let i = 0; i < 7; i++) { const an = Math.PI * (.1 + Math.random() * .8), l = r * (.6 + Math.random() * 1.2); g.strokeStyle = i % 2 ? "rgba(255,230,140,.95)" : "rgba(255,140,40,.9)"; g.lineWidth = u; g.beginPath(); g.moveTo(cx, bot); g.lineTo(cx + Math.cos(an) * l * (Math.random() < .5 ? -1 : 1), bot + Math.sin(an) * l); g.stroke(); }
+    }
+    // 白い細い線（銃口 → 敵）
+    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (const r of rc.tr) { const al = 1 - r.t / 5, l = g.createLinearGradient(cx, bot, r.x, r.y); l.addColorStop(0, `rgba(255,255,255,${.2 * al})`); l.addColorStop(1, `rgba(255,255,255,${.85 * al})`); g.strokeStyle = l; g.lineWidth = .8 * u; g.beginPath(); g.moveTo(cx, bot); g.lineTo(r.x, r.y); g.stroke(); }
+    g.restore();
+    // 車のカメラっぽく：四すみを暗く・のこり時間
+    const v = g.createRadialGradient(RW / 2, RH / 2, RH * .35, RW / 2, RH / 2, RW * .62); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); g.fillStyle = v; g.fillRect(0, 0, RW, RH);
+    if (rcDrive()) {
+      const left = Math.ceil((RC_ST + RC_TIME - rc.t) / 60);
+      g.font = `${Math.round(9 * u)}px "DotGothic16",monospace`; g.textAlign = "center"; g.fillStyle = left <= 5 ? "#ff6a5a" : "rgba(255,255,255,.85)";
+      g.fillText(`● ラジコン　のこり ${left}秒`, RW / 2, RH - 8 * u); g.textAlign = "left";
+    }
+  }
+  // ラジコンを選んでいるときの手（コントローラー）
+  const CTL = new Image(); CTL.src = "hg/ctl.webp";
+  let ctlUp = 0;
+  function drawCtl(bobY) {
+    if (ctlUp > 0) ctlUp--;
+    const H = RH * .55, W = H * CTL.naturalWidth / CTL.naturalHeight, y = RH + 2 - H + RH * .09 + bobY + (ctlUp / 12) * H * .6;   // 下はしの腕の切れ目は画面の外
+    const m = bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul);
+    blitArt({ w: CTL.naturalWidth, h: CTL.naturalHeight, canvas: CTL }, RW / 2, y + H / 2, W, 0, false, m);
+  }
+  let rcNoise = null;
+  function drawRCStatic() {   // 砂嵐（切りかわる前後）
+    const k = rc.t < RC_ST ? rc.t / RC_ST : rc.t >= RC_ST + RC_TIME ? (rc.t - RC_ST - RC_TIME) / RC_ST : -1; if (k < 0) return;
+    const a = 1 - Math.abs(k - .5) * 2;   // まんなかでいちばん強い
+    const w = Math.ceil(RW / 2), h = Math.ceil(RH / 2);
+    if (!rcNoise || rcNoise.width !== w) { rcNoise = document.createElement("canvas"); rcNoise.width = w; rcNoise.height = h; }
+    const x = rcNoise.getContext("2d"), im = x.createImageData(w, h), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    x.putImageData(im, 0, 0);
+    g.save(); g.globalAlpha = Math.min(1, .25 + a * .95); g.imageSmoothingEnabled = false; g.drawImage(rcNoise, 0, 0, RW, RH);
+    g.globalAlpha = .25 * a; g.fillStyle = "#000"; for (let y = (frame * 3) % 6; y < RH; y += 6) g.fillRect(0, y, RW, 2);   // 走査線
+    g.restore();
+  }
   const knifeArt = () => KN.ok && arms[cur] && (arms[cur].id === "knife" || arms[cur].id === "saw");   // チェンソーも、ナイフと同じ横線の照準
   function drawKnife(m, bobY) {
     const p = knifeT > 0 ? 1 - knifeT / 18 : 0, sw = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
@@ -4904,6 +5004,7 @@ function fps(root) {
   function drawGunArt() {
     if (rocketOn()) { drawRocketArt(); return true; }
     if (arms[cur].id === "nail" && NG.ok) { drawNail(flash > 0 ? 1 : bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul), Math.abs(Math.sin(bob)) * RH * .012, reloadT > 0 ? Math.sin((1 - reloadT / WEAPONS.nail.reload) * Math.PI) : 0); return true; }
+    if (C().eng && tSel === "twin" && !rc && CTL.complete && CTL.naturalWidth) { drawCtl(Math.abs(Math.sin(bob)) * RH * .012); return true; }   // ラジコンを選んでいるときは、コントローラーを持った手
     if (cThrow && CTA.ok) { drawSawThrow(flash > 0 ? 1 : bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul)); return true; }   // チェンソーを投げているところ（投げたあとも手がおりるまで）
     const id = arms[cur].id, a = ART[ART_NAME[id]]; if (!a) return false;
     const W = WEAPONS[id], m = flash > 0 ? 1 : bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul);
@@ -4950,6 +5051,7 @@ function fps(root) {
     return true;
   }
   function drawGun() {
+    if (rc) { if (rcLow()) drawRCGun(); return; }
     if (machineOn()) { drawMachine(); return; }
     if (chr === "spec") { drawSpecHand(); return; }
     if (drawGunArt()) return;
@@ -5029,7 +5131,7 @@ function fps(root) {
     else cntEl.innerHTML = `<b class="${a.ammo === 0 ? "empty" : ""}">${a.ammo}</b> / ${a.reserve === Infinity ? "∞" : a.reserve}`;
     if (rocketReady && (chr === "hunter" || chr === "demo") && cur === "pistol") { wnameEl.textContent = "ロケットランチャー"; cntEl.innerHTML = "<b>1</b> 発"; }
     if (C().eng) {
-      orbnEl.innerHTML = ["gat", "twin", "heal"].map(k => `<span class="${k === tSel ? "sel" : ""}">${k === "gat" ? "ガトリング" : k === "twin" ? (engLv() >= 2 ? "三連" : "二連") : "ヒール"}×${tInv[k]}</span>`).join(" ") + (coarse ? "" : "<br>Q えらぶ　T 置く");
+      orbnEl.innerHTML = ["gat", "twin", "heal"].map(k => `<span class="${k === tSel ? "sel" : ""}">${k === "gat" ? "ガトリング" : k === "twin" ? "ラジコン" : "ヒール"}×${tInv[k]}</span>`).join(" ") + (coarse ? "" : "<br>Q えらぶ　T 置く");
       orbBtn.textContent = "置く"; orbBtn.classList.toggle("empty", tInv[tSel] <= 0);
     } else if (C().spec) {
       orbnEl.textContent = (specFinal() ? `氷の流星群${coarse ? "" : "（X）"} ` + (iceT > 0 ? "発動中" : iceCd > 0 ? `あと${Math.ceil(iceCd / 60)}秒` : "OK") : `球×${ballN}${coarse ? "" : "（X）"}`) + `　時止め×${tstopN}${coarse ? "" : "（F）"}` + (timeStopT > 0 ? `　停止中 ${Math.ceil(timeStopT / 60)}秒` : "");
@@ -5238,6 +5340,8 @@ function fps(root) {
     ammoHud();
   }
   function shoot(fromBurst) {
+    if (rc) return;   // ラジコン操縦中は、ガトリングが自動で撃つ
+    if (C().eng && tSel === "twin") { placeTurret(); cool = 20; return; }   // コントローラーを持っているときは、左クリックでもラジコン発進
     if (cool > 0 || state !== "play" || reloadT > 0) return;
     if (!fromBurst) burstLeft = 0;
     if (machineOn()) { machinePunch(); return; }
@@ -5450,11 +5554,12 @@ function fps(root) {
   // ---- エンジニア：タレットと木箱 ----
   function placeTurret() {
     if (gz) return;   // 巨大ゾンビから逃げているあいだは使えない
-    if (!C().eng || state !== "play" || climb) return;
+    if (!C().eng || state !== "play" || climb || rc) return;
     if (tInv[tSel] <= 0) {
       beep(150, .08, "square", .04);
       banner(tSel === "gat" ? "タレットがない（木箱をこわそう）" : turName(tSel) + "がない"); return;
     }
+    if (tSel === "twin") { startRC(); return; }   // ラジコン：置かないで、自分で操縦する
     if (turrets.filter(t => t.life > 0).length >= TUR_MAX) { beep(150, .08, "square", .04); banner("タレットは" + TUR_MAX + "台まで"); return; }
     let x = P.x + Math.cos(P.a) * 1.4, y = P.y + Math.sin(P.a) * 1.4;
     if (cell(x, y)) { x = P.x + Math.cos(P.a) * .6; y = P.y + Math.sin(P.a) * .6; }
@@ -5472,6 +5577,7 @@ function fps(root) {
   function nextTurretType() {
     const order = ["gat", "twin", "heal"];
     tSel = order[(order.indexOf(tSel) + 1) % 3]; beep(600, .04, "square", .04); ammoHud();
+    if (tSel === "twin") ctlUp = 12;   // ラジコンにかえたら、コントローラーを持った手が下から出てくる
   }
   // 2点のあいだに壁がないか（タレットの射線）
   function clearLine(ax, ay, bx, by) {
@@ -7998,7 +8104,7 @@ function fps(root) {
     const len = Math.hypot(f, s);
     if (len > 1) { f /= len; s /= len; }
     if (len > .05) {
-      const sp = runRush ? RUSH_SP : .068 * (stage === "final" ? 1.25 : 1) * (nsOn ? 1.2 : 1) * (aimT > 6 ? .6 : 1), dx = Math.cos(P.a), dy = Math.sin(P.a);   // ラスボス戦は歩く速さ1.25倍・テスト用は1.2倍
+      const sp = runRush ? RUSH_SP : .068 * (stage === "final" ? 1.25 : 1) * (nsOn ? 1.2 : 1) * (aimT > 6 ? .6 : 1) * (rcDrive() ? 1.35 : 1), dx = Math.cos(P.a), dy = Math.sin(P.a);   // ラスボス戦は歩く速さ1.25倍・テスト用は1.2倍
       moveBy(P, (dx * f - dy * s) * sp, (dy * f + dx * s) * sp);
       bob += .22 * Math.min(1, len);
     }
@@ -8012,6 +8118,7 @@ function fps(root) {
     if (throwCool) throwCool--;
     if (kThrow) { if (state !== "play" || !arms[cur] || arms[cur].id !== "knife") kThrow = 0; else if (++kThrow > KT_LEN) { kThrow = 0; kBack = 10; launchThrow(arms[cur], THROW.knife); } }
     if (kBack) kBack--;
+    updateRC();
     if (nailFx.length) nailFx = nailFx.filter(f => ++f.t < f.life);
     updateBurn();
     if (sawA && ++sawA > SW_LEN) sawA = sawT > 0 && arms[cur] && arms[cur].id === "saw" ? 1 : 0;   // こうげきを続けているあいだはくり返す
@@ -8037,7 +8144,7 @@ function fps(root) {
     if (nsOn && C().eng && boss && !door && frame >= crateNext) { crateNext = frame + 1200; for (let k = 0; k < 2 && crates.filter(c => c.fl === curFl).length < CRATES; k++) { const [x, y] = spawnPos(5); crates.push({ x, y, fl: curFl, hp: 2, hit: 0 }); } }   // テスト用：ボス戦では20秒ごとに木箱2こ
     else if (!nsOn && C().eng && !door && crates.filter(c => c.fl === curFl).length < CRATES && frame >= crateNext) { const [x, y] = spawnPos(5); crates.push({ x, y, fl: curFl, hp: 2, hit: 0 }); crateNext = frame + 900; }
     // 階段にぶつかったら、上の階（下の階）へ
-    if (!travelCool) {
+    if (!travelCool && !rc) {   // ラジコン操縦中は、階段も扉も使えない
       for (const [ox, oy] of [[.5, 0], [-.5, 0], [0, .5], [0, -.5]]) {
         const t = cell(P.x + ox, P.y + oy);
         if (t === 7 || t === 8) { const st = STAIRS.find(o => o.fl === curFl && o.x === ((P.x + ox) | 0) && o.y === ((P.y + oy) | 0)); if (st) { startClimb(st); break; } }

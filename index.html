@@ -4668,9 +4668,9 @@ function fps(root) {
   for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { SGA.fr[k] = { w: SG_META[k][0], h: SG_META[k][1], canvas: im }; if (--SGA.left === 0) SGA.ok = true; }; im.src = `hg/sg_${String(k).padStart(2, "0")}.webp`; }
   for (let k = 0; k < 3; k++) { const im = new Image(); im.onload = () => { if (--SGA.left === 0) SGA.ok = true; }; im.src = `hg/sxh_${k}.webp`; SGA.xh[k] = im.src; }
   // ガンテツのナイフ：もらったモーション画像（0：ふだん → 6：刃が立つ。こうげきで 0→6→0）と、横線だけの照準
-  const KN = { fr: [], xh: "", left: 8, ok: false }, KN_W = 245, KN_H = 197;
+  const KN = { fr: [], xh: [], left: 9, ok: false }, KN_W = 245, KN_H = 197;
   for (let k = 0; k < 7; k++) { const im = new Image(); im.onload = () => { KN.fr[k] = { w: KN_W, h: KN_H, canvas: im }; if (--KN.left === 0) KN.ok = true; }; im.src = `hg/kn_${String(k).padStart(2, "0")}.webp`; }
-  { const im = new Image(); im.onload = () => { if (--KN.left === 0) KN.ok = true; }; im.src = "hg/kxh_0.webp"; KN.xh = im.src; }
+  for (let k = 0; k < 2; k++) { const im = new Image(); im.onload = () => { if (--KN.left === 0) KN.ok = true; }; im.src = `hg/kxh_${k}.webp`; KN.xh[k] = im.src; }   // 0：白／1：赤（届く敵に重なっている）
   // ボス戦でナイフを投げるモーション（0〜6：持ちかえて振りかぶる／7〜13：手をはなして飛んでいく）。そのあとは白い細い線で飛ぶ
   const KT_META = [[247,333],[172,333],[178,333],[160,333],[155,333],[155,333],[161,333],[182,170],[183,170],[220,170],[145,170],[170,170],[170,170],[161,170]];
   const KT = { fr: [], left: 14, ok: false };
@@ -4769,7 +4769,11 @@ function fps(root) {
   function xhUpdate() {
     const gun = artGun(), kn = !gun && knifeArt(), on = (gun || kn) && (state === "play" || state === "pause") && chr !== "spec";
     root.classList.toggle("hg-xh", !!on); if (!on) return;
-    if (kn) { if (xhKey !== KN.xh) { xhKey = KN.xh; xhEl.src = KN.xh; xhEl.classList.remove("ads"); } xhEl.style.setProperty("--sp", "1"); return; }   // ナイフ：横線だけの照準
+    if (kn) {   // ナイフ：横線だけの照準。届く敵に重なると赤
+      if (frame % 3 === 0) { const r = knifeReach(); xhOnFoe = aim().some(o => crossOn(o) && o.tY < r); }
+      const src = KN.xh[xhOnFoe ? 1 : 0];
+      if (xhKey !== src) { xhKey = src; xhEl.src = src; xhEl.classList.remove("ads"); } xhEl.style.setProperty("--sp", "1"); return;
+    }
     if (frame % 3 === 0) { const px = RW / 2, py = RH / 2; xhOnFoe = aim().some(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot); }
     const ads = aiming(), src = gun === "mg" ? MG.xh[ads ? (xhOnFoe ? 4 : 3) : 0] : gun === "sg" ? SGA.xh[ads ? (xhOnFoe ? 2 : 1) : 0] : HG.xh[ads ? (xhOnFoe ? 2 : 1) : 0];   // どの銃も、ハンドガンと同じ（腰だめは白い十字、構えると点つき、構えて敵に重なると赤）
     if (src !== xhKey) { xhKey = src; xhEl.src = src; xhEl.classList.toggle("ads", ads); }
@@ -4977,6 +4981,9 @@ function fps(root) {
       return { e, tY, w, h, cx, top, bot, vis: tY > .15 && (e.giant || tY < zbuf[Math.max(0, Math.min(RW - 1, cx | 0))] + .3) };
     });
   }
+  // ナイフ：照準（画面のまんなか）が体に重なっている敵だけ。reach より遠い敵はのぞく
+  const crossOn = o => o.vis && Math.abs(o.cx - RW / 2) < o.w * (o.e.hitW || .45) && o.top <= RH / 2 && RH / 2 <= o.bot;
+  const knifeReach = () => bruteLv() >= 1 ? DASH_T * DASH_SP + .7 : WEAPONS.knife.reach;   // 強化ナイフ（切り抜け）は走りぬける長さまで
   const isBoss = e => e.type === "doctor" || ["shadow", "flesh", "dog", "tree", "cloak", "knight", "demon", "hand", "snake", "snakeb", "aot"].includes(e.type);
   // 照準が敵の「頭」に重なっているか
   function headHit(o, py = RH / 2) {
@@ -5084,7 +5091,7 @@ function fps(root) {
     else { knifeT = 18; SE(a.id === "tackle" ? "punch_s" : a.id, () => noise(.14, .25, a.id === "shovel" ? 2200 : 5000)); }   // ナイフ・スコップ・パンチ・タックル・魔法陣（キーは武器の名前）
     // 届く範囲でいちばん近い敵1体に当たる
     const reach = e => W.reach === "edge" ? hitDist(e) + .7 : W.reach;
-    const best = aim().filter(o => o.vis && o.tY < reach(o.e) && Math.abs(o.cx - RW / 2) < o.w * .6 + RW * .13).sort((p, q) => p.tY - q.tY)[0];
+    const best = aim().filter(o => o.vis && o.tY < reach(o.e) && (W === WEAPONS.knife ? crossOn(o) : Math.abs(o.cx - RW / 2) < o.w * .6 + RW * .13)).sort((p, q) => p.tY - q.tY)[0];   // ナイフは照準が重なった敵だけ
     if (a.id === "saw" && best) sawSound(true);   // 敵を切っているときは回転が上がる
     // エンジニアのパンチ：敵より手前に木箱があれば木箱をたたく
     if (a.id === "punch" && punchCrate(best ? best.tY : W.reach) !== null) { ammoHud(); return; }
@@ -5645,8 +5652,10 @@ function fps(root) {
     if (dashT <= 0) return;
     dashT--; inv = Math.max(inv, 3);   // ダッシュ中は敵にぶつかってもダメージなし
     moveBy(P, dashDX * DASH_SP, dashDY * DASH_SP);
+    const onX = dashKind === "slash" ? new Set(aim().filter(crossOn).map(o => o.e)) : null;   // 切り抜け：照準が重なっている敵だけ切る
     for (const e of enemies) {
       if (e.dead || e.away || e.rise || e.vanish || e.giant || e.tk === dashId) continue;
+      if (onX && !onX.has(e)) continue;
       if (Math.hypot(e.x - P.x, e.y - P.y) > (.7 + e.hitW) * dashReach) continue;
       e.tk = dashId;
       // タックルヒーラー中：当てたら先に♥を1回復（このあと倒した敵が「満タンで倒した」として最大体力に加算されるように）

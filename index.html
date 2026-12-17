@@ -185,7 +185,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps .chr-detail{position:absolute;inset:0;z-index:2;display:flex;gap:14px;padding:14px;background:#14141f;transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,.8,.25,1);overflow-y:auto;visibility:hidden}
 #fps .chr-detail.on{transform:none;visibility:visible}
 #fps .chr-detail .cd-pic{flex:0 0 38%;background:linear-gradient(#2b2822,#0c0b09);border:2px solid #7a6620;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#666;font-size:60px}
-#fps .chr-detail .cd-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 6%}
+#fps .chr-detail .cd-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0%}
 #fps .chr-detail .cd-txt{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;text-align:left}
 #fps .chr-detail #fcdtxt{display:flex;flex-direction:column;gap:6px}
 #fps .chr-detail .kr{display:flex;gap:10px}
@@ -223,10 +223,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
   #fps #fstart p{font-size:12px;line-height:1.5}
   #fps .dot-over .chr{padding:6px 10px}
   .chr b{font-size:15px}.chr small{font-size:10.5px;line-height:1.45}
-  #fps .dot-over .chr .pic{height:74px;object-position:50% 10%}
-  #fps .dot-over .chr .pic-eng{object-position:30% 12%}
-  #fps .dot-over .chr .pic-tokko{object-position:50% 6%}
-  #fps .dot-over .chr .pic-spec{object-position:58% 14%}
+  #fps .dot-over .chr .pic{height:74px;object-position:50% 0%}
 }
 #fps #fquit{display:none;background:#555;color:#eee;min-height:42px;font-size:17px}
 #fps #fstart.paused #fquit{display:inline-block}
@@ -312,11 +309,8 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps .dot-over .chr{margin:0;min-height:0;width:min(240px,42vw);padding:10px 12px;border:3px solid #555;background:rgba(0,0,0,.55);color:#f2f2f2;font-family:"DotGothic16",monospace;text-align:left;display:flex;flex-direction:column;gap:4px;box-shadow:4px 4px 0 rgba(0,0,0,.5)}
 .chr b{font-weight:400;font-size:19px}
 /* キャラの絵（カードの上。顔と銃が見えるように上のほうを切りとる） */
-.chr .pic{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 6%;background:linear-gradient(#2b2822,#0c0b09);border:2px solid #444;image-rendering:auto;pointer-events:none;-webkit-user-drag:none}
+.chr .pic{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 0%;background:linear-gradient(#2b2822,#0c0b09);border:2px solid #444;image-rendering:auto;pointer-events:none;-webkit-user-drag:none}
 #fps .dot-over .chr.on .pic{border-color:#7a6620}
-.chr .pic-eng{object-position:30% 8%}
-.chr .pic-tokko{object-position:50% 4%}
-.chr .pic-spec{object-position:58% 10%}
 .chr span{color:#ff6b7a;font-size:14px}
 .chr small .tease{font-weight:400;font-size:inherit;color:#ffd23f;animation:tease 1.2s steps(2) infinite}
 @keyframes tease{50%{opacity:.35}}
@@ -886,7 +880,7 @@ function fps(root) {
   };
   let chr = "hunter"; try { const c = localStorage.getItem("asobi-fps-chr"); if (CHARS[c]) chr = c; } catch (e) {}
   const C = () => CHARS[chr];
-  const CN_POS = { hunter: "50% 6%", brute: "50% 6%", eng: "30% 8%", tokko: "50% 4%", spec: "58% 10%" };
+  const CN_POS = { hunter: "50% 0%", brute: "50% 0%", eng: "45% 0%", tokko: "50% 0%", spec: "50% 0%" };   // キャラの絵はどれも 3:4（900×1200）
   function applyChr() {
     { const ab = $("#ftestaot", root); if (ab) ab.hidden = !(testOK && chr === "demo"); }   // デモンストレーション君のときだけ：人型アオツノといきなり戦える
     root.querySelectorAll(".chr").forEach(b => { const on = b.dataset.chr === chr; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });

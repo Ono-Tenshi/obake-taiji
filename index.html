@@ -4518,7 +4518,7 @@ function fps(root) {
       .concat(orbs.filter(o => o.fl === curFl).map(o => ({ x: o.x, y: o.y, spr: PICK.orb, size: .2, float: !o.landed, ph: 0, drop: true, glow: true })))
       .concat(corpses.filter(c => c.fl === curFl).map(c => ({ x: c.x, y: c.y, spr: CORPSE, size: .42, ph: 0, drop: true, twitch: true })))
       .concat(orbiting() ? [0, 1, 2, 3].map(i => ({ x: P.x + Math.cos(orbitA + i * Math.PI / 2) * ORBIT_R, y: P.y + Math.sin(orbitA + i * Math.PI / 2) * ORBIT_R, spr: THROWN.shovel, size: THROWN_SIZE.shovel, ph: 0, drop: true, z: eye() * .7 - THROWN_SIZE.shovel * .75 / 2 + .1 })) : [])   // 4本のスコップ
-      .concat(thrown.filter(t => t.fl === curFl && !t.streak).map(t => ({ x: t.x, y: t.y, spr: THROWN[t.id], size: THROWN_SIZE[t.id], ph: 0, drop: true, z: t.z - THROWN_SIZE[t.id] * .75 / 2 + .1 })))   // 縦向きの絵のまんなかが飛んでいる高さ
+      .concat(thrown.filter(t => t.fl === curFl && !t.streak).map(t => ({ x: t.x, y: t.y, spr: t.saw && CFLY ? CFLY[t.stuck ? 0 : Math.min(3, t.dist / 2.2 | 0)] : THROWN[t.id], size: THROWN_SIZE[t.id], ph: 0, drop: true, z: t.z - THROWN_SIZE[t.id] * .75 / 2 + .1 })))   // 縦向きの絵のまんなかが飛んでいる高さ
       .concat(crates.filter(c => c.fl === curFl).map(c => ({ x: c.x, y: c.y, spr: CRATE, size: .55, ph: 0, drop: true, hit: c.hit })))
       .concat(snakeExtras()).concat(goo.length ? gooItems() : []).concat(epiItems()).concat(nk ? nkItems() : []).concat(shSplit ? shSplitItems() : []).concat(shDeath ? shDeathItems() : []).concat(shAlly ? allyItems() : []).concat(bbC ? bbCineItems() : []).concat(bbItems())
       .concat(rockets.map(r => ({ x: r.x, y: r.y, spr: ROCKET_FLY, size: .32, drop: true, z: r.z - .12 })))
@@ -4699,6 +4699,25 @@ function fps(root) {
     }
     g.restore();
   }
+  // ガンテツのチェンソー：振るモーション（上段→中段→下段の21コマ。ふだんは1コマ目）と、ボス戦で投げるモーション（17コマ）
+  const CS_META = [[245,280],[203,280],[207,280],[180,280],[158,280],[168,280],[156,280],[247,250],[239,250],[260,250],[228,250],[227,250],[203,250],[190,250],[185,177],[187,177],[179,177],[178,177],[174,177],[173,177],[169,177]], CT_META = [[244,280],[203,280],[199,280],[172,280],[159,280],[157,280],[159,280],[247,250],[230,250],[212,250],[188,250],[198,250],[179,250],[156,250],[78,177],[86,177],[83,177]], CS_PX = .003;   // CS_PX：絵の1ピクセルが画面の高さの何倍か
+  const CS = { fr: [], left: 21, ok: false }, CTA = { fr: [], left: 17, ok: false };
+  for (let k = 0; k < 21; k++) { const im = new Image(); im.onload = () => { CS.fr[k] = { w: CS_META[k][0], h: CS_META[k][1], canvas: im }; if (--CS.left === 0) CS.ok = true; }; im.src = `hg/cs_${String(k).padStart(2, "0")}.webp`; }
+  for (let k = 0; k < 17; k++) { const im = new Image(); im.onload = () => { CTA.fr[k] = { w: CT_META[k][0], h: CT_META[k][1], canvas: im }; if (--CTA.left === 0) CTA.ok = true; }; im.src = `hg/ct_${String(k).padStart(2, "0")}.webp`; }
+  let CFLY = null;   // 飛んでいく・刺さっているチェンソーの絵（4まい。遠いほど小さい絵）
+  { const im = new Image(); im.onload = () => { try { CFLY = aotCut(im, 4); } catch (er) {} }; im.src = "hg/cfly.webp"; }
+  const SW_IDX = Array.from({ length: 21 }, (_, i) => i).flatMap(i => Array(i % 2 ? 2 : 1).fill(i)), SW_LEN = SW_IDX.length;
+  const CT_D = [2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], CT_IDX = CT_D.flatMap((d, i) => Array(d).fill(i)), CT_LEN = CT_IDX.length, CT_REL = 25;   // CT_REL：画面の中のチェンソーが小さくなったところで、本当に飛ばす
+  let sawA = 0, cThrow = 0;   // sawA：振るモーションの何コマ目か／cThrow：投げるモーションの何コマ目か
+  function drawSaw(m, bobY) {
+    const a = CS.fr[sawA ? SW_IDX[Math.min(SW_LEN, sawA) - 1] : 0], s = RH * CS_PX, W = a.w * s, H = a.h * s;
+    const vib = (Math.random() - .5) * RW * (sawT > 0 ? .008 : .0025);   // エンジンの振動（こうげき中は大きく）
+    blitArt(a, RW + 2 - W / 2 + vib, RH + 2 - H / 2 + bobY + vib, W, 0, false, m);
+  }
+  function drawSawThrow(m) {
+    const a = CTA.fr[CT_IDX[Math.min(CT_LEN, cThrow) - 1]], s = RH * CS_PX, W = a.w * s, H = a.h * s;
+    blitArt(a, RW + 2 - W / 2, RH + 2 - H / 2, W, 0, false, m);
+  }
   const knifeArt = () => KN.ok && arms[cur] && arms[cur].id === "knife";
   function drawKnife(m, bobY) {
     const p = knifeT > 0 ? 1 - knifeT / 18 : 0, sw = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
@@ -4781,6 +4800,7 @@ function fps(root) {
   }
   function drawGunArt() {
     if (rocketOn()) { drawRocketArt(); return true; }
+    if (cThrow && CTA.ok) { drawSawThrow(flash > 0 ? 1 : bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul)); return true; }   // チェンソーを投げているところ（投げたあとも手がおりるまで）
     const id = arms[cur].id, a = ART[ART_NAME[id]]; if (!a) return false;
     const W = WEAPONS[id], m = flash > 0 ? 1 : bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul);
     const bobY = Math.abs(Math.sin(bob)) * RH * .012;
@@ -4790,6 +4810,7 @@ function fps(root) {
         return true;
       }   // ブーメランが飛んでいるあいだは手ぶら
       if (id === "knife" && kThrow && KT.ok) { drawThrowArt(m); return true; }
+      if (id === "saw" && CS.ok) { drawSaw(m, bobY); return true; }
       if (id === "knife" && KN.ok) { drawKnife(m, bobY); return true; }
       const p = knifeT > 0 ? 1 - knifeT / 18 : 0, swing = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
       const vib = sawT > 0 ? (Math.random() - .5) * RW * .012 : 0, size = { knife: .3, shovel: .42, saw: .5, punch: .3, tackle: .36 }[id] * RW;
@@ -5087,7 +5108,7 @@ function fps(root) {
   const hitDist = e => e.type === "tree" ? 2.3 : .45 + e.size * .25;
   function melee(a, W) {
     cool = W.cool; if (a.id !== "magic") lastMeleeF = frame;
-    if (a.id === "saw") { sawT = 8; if (!sawSound(false)) { if (frame % 12 < 6) beep(70 + Math.random() * 30, .07, "sawtooth", .05); noise(.06, .12, 900); } }   // チェンソー
+    if (a.id === "saw") { sawT = 8; if (!sawA) sawA = 1; if (!sawSound(false)) { if (frame % 12 < 6) beep(70 + Math.random() * 30, .07, "sawtooth", .05); noise(.06, .12, 900); } }   // チェンソー
     else { knifeT = 18; SE(a.id === "tackle" ? "punch_s" : a.id, () => noise(.14, .25, a.id === "shovel" ? 2200 : 5000)); }   // ナイフ・スコップ・パンチ・タックル・魔法陣（キーは武器の名前）
     // 届く範囲でいちばん近い敵1体に当たる
     const reach = e => W.reach === "edge" ? hitDist(e) + .7 : W.reach;
@@ -5185,20 +5206,22 @@ function fps(root) {
   }
   // ---- ガンテツ：ボス戦だけ、持っている近接武器を投げる ----
   // ナイフは何度でも（少し待つ）。スコップは使える回数が5へり、チェンソーは燃料が16へる
-  const THROW = { knife: { dmg: 4, cool: 40, cost: 0 }, shovel: { dmg: 7, cool: 50, cost: 5 }, saw: { dmg: 10, cool: 60, cost: 16 } };
+  const THROW = { knife: { dmg: 7, cool: 40, cost: 0 },   // ナイフは投げるモーションがある（約0.57秒）ぶん強め
+                  shovel: { dmg: 7, cool: 50, cost: 5 }, saw: { dmg: 10, cool: 60, cost: 16 } };
   const canThrow = () => chr === "brute" && state === "play" && !climb && (!!boss || (bruteLv() >= 3 && arms[cur] && arms[cur].id === "saw"));   // 強化チェンソーはいつでも投げられる
   function throwWeapon() {
     if (gz) return;   // 巨大ゾンビから逃げているあいだは使えない
     if (!canThrow()) { if (chr === "brute" && state === "play") { beep(150, .08, "square", .04); banner("投げられるのはボス戦だけ"); } return; }
     if (throwCool > 0) return;
     const a = arms[cur], T = THROW[a.id]; if (!T) return;
-    if (a.id === "knife" && KT.ok) { throwCool = T.cool + KT_LEN; kThrow = 1; noise(.12, .12, 2000); return; }   // ナイフ：投げるモーションのあとで飛ばす
+    if (a.id === "knife" && KT.ok) { throwCool = T.cool + KT_LEN; kThrow = 1; noise(.12, .12, 2000); return; }
+    if (a.id === "saw" && CTA.ok) { throwCool = T.cool + CT_LEN; cThrow = 1; return; }   // チェンソー：投げるモーションのあとで飛ばす   // ナイフ：投げるモーションのあとで飛ばす
     throwCool = T.cool; knifeT = 18; launchThrow(a, T);
   }
   function launchThrow(a, T) {
     const th = { id: a.id, x: P.x, y: P.y, fl: curFl, vx: Math.cos(P.a) * .32, vy: Math.sin(P.a) * .32, dist: 0, z0: eye(), pv: P.pv, z: eye(), dmg: T.dmg };
     if (a.id === "knife" && KT.ok) th.streak = true;   // 飛んでいるナイフは、白い細い線で見せる
-    if (a.id === "saw" && bruteLv() >= 3) { th.saw = true; th.fuel = a.ammo; }   // 刺さって、燃料が切れるまで回る
+    if (a.id === "saw") { th.saw = true; th.fuel = a.ammo; th.stickAll = bruteLv() >= 3; }   // ボスに刺さって（強化チェンソーはどの敵にも）、燃料が切れるまで回る
     if (stage === "final") {
       // ラスボス戦：照準に重なっている相手（屋根の上のアオツノや手）に、どこまでも飛んでいって当たる
       const o = aim().filter(o => o.vis && Math.abs(o.cx - RW / 2) < o.w * o.e.hitW && o.top <= RH / 2 && RH / 2 <= o.bot && (o.e.giant ? RH / 2 < wtop[RW >> 1] : o.tY < zbuf[RW >> 1])).sort((p, q) => p.tY - q.tY)[0];
@@ -5301,7 +5324,7 @@ function fps(root) {
         const H = e.size * .75, z = HEAD[e.type], lift = e.float ? .07 : 0;
         const hs = !!z && t.z >= H * (1 - z[1]) + lift && t.z <= H * (1 - z[0]) + lift;
         hitHead(e, t.dmg, hs); beep(220, .06, "square", .05); bossHud();
-        if (t.saw) { t.stuck = e; return true; }   // 刺さる
+        if (t.saw && (t.stickAll || isBoss(e))) { t.stuck = e; return true; }   // ボスに刺さる（燃料が切れるまで）
         return false;
       }
       return true;
@@ -7880,6 +7903,12 @@ function fps(root) {
     if (throwCool) throwCool--;
     if (kThrow) { if (state !== "play" || !arms[cur] || arms[cur].id !== "knife") kThrow = 0; else if (++kThrow > KT_LEN) { kThrow = 0; kBack = 10; launchThrow(arms[cur], THROW.knife); } }
     if (kBack) kBack--;
+    if (sawA && ++sawA > SW_LEN) sawA = sawT > 0 && arms[cur] && arms[cur].id === "saw" ? 1 : 0;   // こうげきを続けているあいだはくり返す
+    if (cThrow) {
+      if (state !== "play") cThrow = 0;
+      else if (cThrow < CT_REL && !(arms[cur] && arms[cur].id === "saw")) cThrow = 0;   // 投げる前に持ちかえたら、やめる
+      else { cThrow++; if (cThrow === CT_REL) launchThrow(arms[cur], THROW.saw); if (cThrow > CT_LEN) { cThrow = 0; kBack = 10; } }
+    }
     if (thrown.length) updateThrown();
     if (rockets.length || booms.length || boomFlash || rocketHold) updateRockets();
     ambientSfx(); if (goo.length) updateGoo();

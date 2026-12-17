@@ -682,8 +682,8 @@ function fps(root) {
       <div class="chr-pick" id="fpick" hidden><div class="pick-box"><h3>キャラを選ぶ</h3>
       <div class="chr-sel" role="radiogroup" aria-label="キャラをえらぶ">
         <button type="button" class="chr" data-chr="hunter" role="radio"><img class="pic" src="chara/hunter.webp" alt="" draggable="false"><b>ハンター</b><span>体力 ♥4</span><small class="wlist"><span class="wl"><em>通常武器：</em>ハンドガン</span><span class="wl"><em>特殊武器：</em>マシンガン・ショットガン</span><span class="wl"><em>特殊アイテム：</em>シールド</span></small></button>
-        <button type="button" class="chr" data-chr="brute" role="radio"><img class="pic" src="chara/gantetsu.webp" alt="" draggable="false"><b>ガンテツ</b><span>体力 ♥8</span><small>近接武器だけでたたかう。X で必殺技（3回）。ボス戦では武器を投げられる<br>落とし物：スコップ（ブーメラン）・チェンソー</small></button>
-        <button type="button" class="chr" data-chr="eng" role="radio"><img class="pic pic-eng" src="chara/engineer.webp" alt="" draggable="false"><b>エンジニア</b><span>体力 ♥5</span><small>自動で撃つタレットを置く（最初3個）。パンチは弱い。木箱をこわすとタレット＋1<br>落とし物：二連ガトリング・ヒーラー</small></button>
+        <button type="button" class="chr" data-chr="brute" role="radio"><img class="pic" src="chara/gantetsu.webp" alt="" draggable="false"><b>ガンテツ</b><span>体力 ♥8</span><small class="wlist"><span class="wl"><em>通常武器：</em>ナイフ</span><span class="wl"><em>特殊武器：</em>スコップ・チェンソー</span><span class="wl"><em>必殺技：</em>1ゲーム3回</span></small></button>
+        <button type="button" class="chr" data-chr="eng" role="radio"><img class="pic pic-eng" src="chara/engineer.webp" alt="" draggable="false"><b>エンジニア</b><span>体力 ♥5</span><small class="wlist"><span class="wl"><em>通常武器：</em>パンチ</span><span class="wl"><em>タレット：</em>ガトリング</span><span class="wl"><em>特殊タレット：</em>二連ガトリング・ヒーラー</span></small></button>
         <button type="button" class="chr locked" data-chr="tokko" role="radio"><b>？？？</b><span>ロック中</span><small>ガンテツで WAVE 15 をクリアすると解放</small></button>
         <button type="button" class="chr locked" data-chr="spec" role="radio"><b>？？？</b><span>ロック中</span><small>ハンターで光のシールドを1プレイで10回使うと解放</small></button>
         <button type="button" class="chr" data-chr="demo" role="radio" hidden><b>デモンストレーション君</b><span>体力 ♥999（無敵）</span><small>テスト用：全部の武器が使える・弾は無限・攻撃5倍。音のチェック用</small></button>
@@ -868,20 +868,20 @@ function fps(root) {
       pc: "<span class=\"kr\"><em>左クリック</em>射撃</span><span class=\"kr\"><em>右クリック</em>ナイフ</span><span class=\"kr\"><em>Rキー</em>リロード</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Cキー</em>シールド</span>",
       sp: "うつ・ナイフ・R・盾のボタン　弾数をタップで持ちかえ" },
     brute: { name: "ガンテツ", life: 8, cap: 15, base: "knife", drops: ["shovel", "saw"], orb: false, fire: "こうげき",
-      pc: "クリック こうげき（チェンソーは長押し）<br>Q 持ちかえ　X 必殺技（1ゲーム3回）　G ボス戦で武器を投げる",
+      pc: "<span class=\"kr\"><em>左クリック</em>攻撃</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Xキー</em>必殺技</span><span class=\"kr\"><em>Gキー</em>武器を投げる（ボス戦）</span>",
       sp: "こうげき（チェンソーは長押し）・必殺のボタン　武器表示をタップで持ちかえ" },
     eng: { name: "エンジニア", life: 5, cap: 12, base: "punch", drops: ["twin", "heal"], orb: false, eng: true, fire: "パンチ",
-      pc: "クリック パンチ（木箱をこわす）<br>T か 右クリック タレットを置く　Q 置くタレットをえらぶ",
+      pc: "<span class=\"kr\"><em>左クリック</em>パンチ</span><span class=\"kr\"><em>右クリック</em>タレット設置</span><span class=\"kr\"><em>Tキー</em>タレット設置</span><span class=\"kr\"><em>Qキー</em>タレット替え</span>",
       sp: "パンチ・置くのボタン　タレット表示をタップでえらぶ" },
     tokko: { name: "特攻隊", life: 15, cap: 20, base: "tackle", drops: ["theal", "wave"], orb: false, tokko: true, fire: "タックル",
-      pc: "クリック ダッシュしてタックル（当てると自分の♥も0.5へる）<br>X 赤い波動　F か 右クリック タックルヒーラー<br>ラスボス戦では……とっておきの力が目をさます",
+      pc: "<span class=\"kr\"><em>左クリック</em>タックル</span><span class=\"kr\"><em>Xキー</em>赤い波動</span><span class=\"kr\"><em>右クリック</em>タックルヒーラー</span><span class=\"kr\"><em>Fキー</em>タックルヒーラー</span>",
       sp: "タックル・波動・ヒールのボタン　ラスボス戦では……とっておきの力が目をさます" },
     // テスト用だけのキャラ（テスト用パスワードのあとだけ選べる。セーブしない）
     demo: { name: "デモンストレーション君", life: 999, cap: 999, base: "pistol", drops: ["mg", "sg", "knife", "shovel", "saw", "punch", "tackle"], orb: true, demo: true, fire: "うつ",
       pc: "テスト用：全部の武器が使える（Q で持ちかえ）・弾は無限・無敵・攻撃5倍<br>外のステージで月を撃つとロケットランチャー　C 光のシールド",
       sp: "テスト用：全部の武器が使える（弾数をタップで持ちかえ）・弾は無限・無敵・攻撃5倍" },
     spec: { name: "スペック", life: 6, cap: 12, base: "magic", drops: ["ball", "tstop"], orb: false, spec: true, fire: "魔法陣",
-      pc: "クリック 魔法陣（長押しで5段階チャージ）<br>X 破壊球　F か 右クリック 時止め（そのあいだは剣で連打）<br>ラスボス戦では……空が味方する",
+      pc: "<span class=\"kr\"><em>左クリック</em>魔法陣（長押しでため）</span><span class=\"kr\"><em>Xキー</em>破壊球</span><span class=\"kr\"><em>右クリック</em>時止め</span><span class=\"kr\"><em>Fキー</em>時止め</span>",
       sp: "魔法陣（長押しでチャージ）・球・時止めのボタン　ラスボス戦では……空が味方する" },
   };
   let chr = "hunter"; try { const c = localStorage.getItem("asobi-fps-chr"); if (CHARS[c]) chr = c; } catch (e) {}
@@ -8231,7 +8231,7 @@ function fps(root) {
   ["#facct-user", "#facct-pass"].forEach(s => $(s, root).addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") acctDo("in"); }));
   // ---- キャラのロック・クリア記録 ----
   // ロックキャラの中身は、最初の画面には書かない（一瞬でも見えないように）。解放されてからここで入れる
-  const CARD_HTML = { tokko: "<img class=\"pic pic-tokko\" src=\"chara/tokko.webp\" alt=\"\" draggable=\"false\"><b>特攻隊</b><span>体力 ♥15</span><small>ダッシュしてタックル（当てると自分の♥も少しへる）。ラスボス戦は……<b class=\"tease\">？？？</b><br>落とし物：タックルヒーラー・赤い波動</small>", spec: "<img class=\"pic pic-spec\" src=\"chara/spec.webp\" alt=\"\" draggable=\"false\"><b>スペック</b><span>体力 ♥6</span><small>能力者。ねらった場所に魔法陣を出して、範囲内の敵ぜんぶを攻撃。長押しでチャージ（最大7倍）、紫の光でエネルギー回復。ラスボス戦は……<b class=\"tease\">？？？</b><br>落とし物：破壊球・時止め</small>" };
+  const CARD_HTML = { tokko: "<img class=\"pic pic-tokko\" src=\"chara/tokko.webp\" alt=\"\" draggable=\"false\"><b>特攻隊</b><span>体力 ♥15</span><small class=\"wlist\"><span class=\"wl\"><em>通常武器：</em>タックル</span><span class=\"wl\"><em>特殊武器：</em>赤い波動</span><span class=\"wl\"><em>特殊アイテム：</em>タックルヒーラー</span></small>", spec: "<img class=\"pic pic-spec\" src=\"chara/spec.webp\" alt=\"\" draggable=\"false\"><b>スペック</b><span>体力 ♥6</span><small class=\"wlist\"><span class=\"wl\"><em>通常武器：</em>魔法陣</span><span class=\"wl\"><em>特殊武器：</em>破壊球</span><span class=\"wl\"><em>特殊アイテム：</em>時止め</span></small>" };
   function refreshChars() {
     root.querySelectorAll(".chr").forEach(b => {
       const k = b.dataset.chr; if (!b.dataset.html) b.dataset.html = CARD_HTML[k] || b.innerHTML;

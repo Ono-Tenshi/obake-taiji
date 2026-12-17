@@ -898,7 +898,7 @@ function fps(root) {
       sp: "タックル・波動・ヒールのボタン　ラスボス戦では……とっておきの力が目をさます" },
     // テスト用だけのキャラ（テスト用パスワードのあとだけ選べる。セーブしない）
     demo: { name: "デモンストレーション君", life: 999, cap: 999, base: "pistol", drops: ["mg", "sg", "knife", "nail", "saw", "punch", "tackle"], orb: true, demo: true, fire: "うつ",
-      pc: "テスト用：全部の武器が使える（Q で持ちかえ）・弾は無限・無敵・攻撃5倍<br>外のステージで月を撃つとロケットランチャー　C シールド",
+      pc: "テスト用：全部の武器が使える（Q で持ちかえ）・弾は無限・無敵・攻撃5倍<br>外のステージで月を撃つとロケットランチャー　C シールド<br>Y タレットをえらぶ（ガトリング・ラジコン・ヒーラー）　T 置く・使う",
       sp: "テスト用：全部の武器が使える（弾数をタップで持ちかえ）・弾は無限・無敵・攻撃5倍" },
     spec: { name: "スペック", life: 6, cap: 12, base: "magic", drops: ["ball", "tstop"], orb: false, spec: true, fire: "魔法陣",
       pc: "<span class=\"kr\"><em>左クリック</em>魔法陣（長押しでため）</span><span class=\"kr\"><em>Xキー</em>破壊球</span><span class=\"kr\"><em>右クリック</em>時止め</span><span class=\"kr\"><em>Fキー</em>時止め</span>",
@@ -3228,7 +3228,7 @@ function fps(root) {
     drops = []; orbs = []; orbCount = C().orb ? 1 : 0; sawT = 0; travelCool = 0; camZ = 0; climb = null; rc = null; special = 3; shakeT = 0; corpses = []; riseAt = 0;
     redCircles = []; circles = []; balls = []; meteors = []; timeStopT = 0; ballN = 0; tstopN = 0; swordT = 0; castT = 0; iceT = 0; iceCd = 0; warpChain = false; energy = EN_MAX; chargeT = -1; chargeLv = 0; enNext = 0; shieldUses = 0;
     dashT = 0; healT = 0; healN = 0; waveN = 0; waveFx = 0; guarding = false; punchT = 0; rushT = 0; rushing = false;
-    shieldT = 0; thrown = []; throwCool = 0; turrets = []; crates = []; tInv = { gat: C().eng ? 3 : 0, twin: 0, heal: 0 }; tSel = "gat"; crateNext = 0;
+    shieldT = 0; thrown = []; throwCool = 0; turrets = []; crates = []; tInv = chr === "demo" ? { gat: 99, twin: 99, heal: 99 } : { gat: C().eng ? 3 : 0, twin: 0, heal: 0 }; tSel = "gat"; crateNext = 0;
     cratesGiven = false; if (C().eng) fillCrates();   // フィールドに木箱を置く
     arms = baseArms(); cur = "pistol"; reloadT = 0; knifeT = 0; wantShot = false;
     if (chr === "demo") C().drops.forEach(id => { const W = WEAPONS[id]; arms.bag[id] = { id, ammo: W.melee ? Infinity : magOf(id), reserve: Infinity }; });   // 全部の武器を最初から（弾は無限）
@@ -5541,7 +5541,7 @@ function fps(root) {
   // ---- エンジニア：タレットと木箱 ----
   function placeTurret() {
     if (gz) return;   // 巨大ゾンビから逃げているあいだは使えない
-    if (!C().eng || state !== "play" || climb || rc) return;
+    if (!(C().eng || chr === "demo") || state !== "play" || climb || rc) return;   // テスト用のデモンストレーション君も、エンジニアのタレット（ラジコン・ヒーラー）を使える
     if (tInv[tSel] <= 0) {
       beep(150, .08, "square", .04);
       banner(tSel === "gat" ? "タレットがない（木箱をこわそう）" : turName(tSel) + "がない"); return;
@@ -8431,6 +8431,7 @@ function fps(root) {
       if (k === "f" || k === "e") knife();
       if (k === "c") activateShield();
       if (k === "t") placeTurret();
+      if (k === "y" && chr === "demo") { nextTurretType(); banner(`タレット：${turName(tSel)}（T で使う）`); }   // デモンストレーション君：Y でタレットをえらぶ
       if (k === "x") specialMove();
       if (k === "g") throwWeapon();
       if (k === "h") useHat();

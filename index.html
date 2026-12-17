@@ -895,7 +895,8 @@ function fps(root) {
     if (card) {
       const im = card.querySelector("img"), cn = $("#fcnimg", root), tmp = card.cloneNode(true);
       tmp.querySelectorAll("img").forEach(x => x.remove());
-      $("#fcntxt", root).innerHTML = tmp.innerHTML + (nsOn && CHR_STORY[chr] && !card.classList.contains("locked") ? `<p class="story">${CHR_STORY[chr]}</p>` : "");   // テスト用：キャラ説明
+      if (!card.classList.contains("locked") && CHARS[chr]) { const hp = tmp.querySelector("span"); if (hp) hp.textContent = `体力 ${lifeOf()}`; }   // 体力はゲームの中と同じ数字（メーターなら100など）
+      $("#fcntxt", root).innerHTML = tmp.innerHTML;   // ストーリーは「くわしく」のページだけに出す
       if (im) { if (cn.getAttribute("src") !== im.getAttribute("src")) cn.src = im.getAttribute("src"); cn.style.objectPosition = CN_POS[chr] || "50% 8%"; cn.parentNode.style.display = ""; }
       else cn.parentNode.style.display = "none";
     }

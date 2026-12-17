@@ -389,6 +389,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 /* WAVE 1の前のセリフ（暗転したまま） */
 .op-ov{position:absolute;inset:0;z-index:58;background:#000;display:none;align-items:flex-end;justify-content:center;padding:0 4vw max(6vh,calc(env(safe-area-inset-bottom) + 18px));font-family:"DotGothic16",monospace;color:#f2f2f2;opacity:1;transition:opacity .8s;user-select:none;-webkit-user-select:none}
 .op-ov.on{display:flex}
+#fps.op-pause #fstart.paused{background:#000}
 .op-ov.fade{opacity:0}
 .op-box{display:flex;align-items:flex-end;gap:clamp(10px,2.4vw,24px);width:min(900px,100%)}
 .op-pic{flex:none;width:clamp(110px,24vw,230px);height:auto;filter:drop-shadow(0 0 18px rgba(255,255,255,.12));opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
@@ -8092,7 +8093,8 @@ function fps(root) {
     if (!liveCh && state === "play" && !testOK && sb) liveJoin();   // 生中継：遊び始めたらチャンネルに入る（見る人がいるときだけ送る）
     if (opTalk) {   // セリフ中：一時停止のあいだは隠す。ゲームをやめたら消す
       opTalk.ov.style.visibility = state === "pause" ? "hidden" : "";
-      if (state !== "play" && state !== "pause") { clearInterval(opTalk.typing); opTalk.ov.classList.remove("on", "fade", "show", "done", "shake"); opTalk.ov.style.visibility = ""; opTalk = null; }
+      root.classList.toggle("op-pause", state === "pause");   // セリフ中の一時停止：うしろの館は見せない（まっ黒）
+      if (state !== "play" && state !== "pause") { root.classList.remove("op-pause"); clearInterval(opTalk.typing); opTalk.ov.classList.remove("on", "fade", "show", "done", "shake"); opTalk.ov.style.visibility = ""; opTalk = null; }
     }
     const w = bgmWant();
     if (state === "play" && (cineOn() || trans)) bgmRestart = true;   // 演出のあと・扉に入ったあとは、曲を最初から

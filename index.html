@@ -3211,6 +3211,7 @@ function fps(root) {
   // ラジコン（エンジニア）
   const RC_TIME = 1500, RC_ST = 40, RC_EYE = .18, RC_RANGE = 8, RC_DMG = .4;   // 25秒／砂嵐の長さ／目線の高さ／射程／1発の威力
   let rc = null;
+  const rcLure = () => !!rc && rc.fl === curFl && rcLow();   // 敵がシールドに群がるあいだ
   const rcDrive = () => !!rc && rc.t >= RC_ST && rc.t < RC_ST + RC_TIME;
   const rcLow = () => !!rc && rc.t >= RC_ST / 2 && rc.t < RC_ST * 1.5 + RC_TIME;   // 砂嵐のまんなかで目線が切りかわる
   const eye = () => (rcLow() ? RC_EYE : EYE_H) + camZ;   // ラジコン操縦中は低い目線
@@ -6400,6 +6401,7 @@ function fps(root) {
     if (iceT > 0) { g.fillStyle = `rgba(120,200,255,${.08 + Math.sin(frame * .3) * .03})`; g.fillRect(0, 0, RW, RH); }   // 氷の流星群のあいだは青白く
   }
   function hurt(amt) {   // amt：テスト用の敵の攻撃力（体力は10倍の単位）
+    if (rc) return;   // ラジコン操縦中は、ダメージを受けない（敵はシールドに群がっている）
     if (chr === "demo") { inv = 40; SE("hurt", () => beep(160, .25, "sawtooth", .07)); hurtEl.classList.add("on"); setTimeout(() => hurtEl.classList.remove("on"), 60); return; }   // 無敵（音と赤い光だけ）
     if (machineOn() && guarding) { inv = 40; banner("ガード！"); beep(900, .06, "square", .06); noise(.3, .2, 2500); shakeT = Math.max(shakeT, 10); return; }
     if (chr === "tokko" && healT > 0) { inv = 30; beep(700, .05, "triangle", .05); return; }   // タックルヒーラー中はバリアー
@@ -7970,7 +7972,8 @@ function fps(root) {
   function buildFlow() {
     flow.fill(-1);
     const q = new Int32Array(MW * MH); let h = 0, t = 0;
-    const s = (P.y | 0) * MW + (P.x | 0); flow[s] = 0; q[t++] = s;
+    const G = rcLure() ? { x: rc.sx, y: rc.sy } : P;   // ラジコン操縦中は、シールド（プレイヤーの体）へ向かう道
+    const s = (G.y | 0) * MW + (G.x | 0); flow[s] = 0; q[t++] = s;
     while (h < t) {
       const c = q[h++], d = flow[c];
       for (const n of [c + 1, c - 1, c + MW, c - MW]) if (flow[n] < 0 && (!GRID[n] || GRID[n] === 19)) { flow[n] = d + 1; q[t++] = n; }
@@ -7991,10 +7994,11 @@ function fps(root) {
       for (const t of turrets) { if (t.fl !== curFl || t.life <= 0 || TUR[t.type].heal) continue; const d = Math.hypot(t.x - e.x, t.y - e.y); if (d < bd && clearLine(e.x, e.y, t.x, t.y)) { bd = d; best = t; } }
       if (best) { if (bd > .8) moveBy(e, (best.x - e.x) / bd * sp, (best.y - e.y) / bd * sp); e.walk = ((e.walk || 0) + sp * 1.4) % 1; return; }
     }
-    const dP = Math.hypot(P.x - e.x, P.y - e.y) || 1;
+    const T = rcLure() && !isBoss(e) ? { x: rc.sx, y: rc.sy } : P;   // ラジコン操縦中：ボス以外はシールドに群がる
+    const dP = Math.hypot(T.x - e.x, T.y - e.y) || 1;
     const c = (e.y | 0) * MW + (e.x | 0), here = flow[c];
-    let tx = P.x, ty = P.y;
-    if (here > 1 && !(dP < 6 && clearLine(e.x, e.y, P.x, P.y))) {
+    let tx = T.x, ty = T.y;
+    if (here > 1 && !(dP < 6 && clearLine(e.x, e.y, T.x, T.y))) {
       // 見えていないとき：自分に近づくマスへ。同じ近さのマスがいくつかあれば、敵ごとにちがう方を選ぶ
       let bd = here, opts = [];
       for (const n of [c + 1, c - 1, c + MW, c - MW]) {
@@ -8004,8 +8008,8 @@ function fps(root) {
       if (opts.length) { const n = opts[e.pref % opts.length]; tx = n % MW + .5; ty = Math.floor(n / MW) + .5; }
     } else {
       // 見えているとき：まっすぐではなく、右か左から回りこんで挟みにくる（近いほどまっすぐに）
-      const px = -(P.y - e.y) / dP, py = (P.x - e.x) / dP, f = e.flank * Math.min(1.8, dP * .35);
-      tx = P.x + px * f; ty = P.y + py * f;
+      const px = -(T.y - e.y) / dP, py = (T.x - e.x) / dP, f = e.flank * Math.min(1.8, dP * .35);
+      tx = T.x + px * f; ty = T.y + py * f;
     }
     let ax = tx - e.x, ay = ty - e.y, al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
     // ジグザグにゆれながら進む

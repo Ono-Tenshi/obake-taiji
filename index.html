@@ -188,13 +188,15 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps .chr-detail .cd-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 6%}
 #fps .chr-detail .cd-txt{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;text-align:left}
 #fps .chr-detail #fcdtxt{display:flex;flex-direction:column;gap:6px}
-#fps .chr-detail .cd-txt b{font-weight:400;font-size:32px;color:#ffd23f}
+#fps .chr-detail .kr{display:flex;gap:10px}
+#fps .chr-detail .kr em{flex:0 0 6.5em;font-style:normal;color:#ffd23f}
+#fps .chr-detail .cd-txt b{font-weight:400;font-size:32px;color:#ffd23f;padding-right:120px}
 #fps .chr-detail .cd-txt .cd-hp{color:#ff6b7a;font-size:19px}
 #fps .chr-detail .cd-txt h4{margin:8px 0 0;font-weight:400;font-size:20px;color:#7fe0ff}
 #fps .chr-detail .cd-txt p{margin:0;font-size:17px;line-height:1.75;color:#ddd}
-#fps .chr-detail .cd-back{align-self:flex-start;margin:auto 0 0;min-height:40px;padding:0 22px;font-size:17px;background:#555;color:#eee}
+#fps .chr-detail .cd-back{position:absolute;top:12px;right:12px;margin:0;min-height:36px;padding:0 16px;font-size:15px;background:#555;color:#eee}   /* もどるは右上 */
 @media (prefers-reduced-motion:reduce){#fps .chr-detail{transition:none}}
-@media (max-height:520px){#fps .chr-detail{padding:10px;gap:10px}#fps .chr-detail .cd-txt b{font-size:24px}#fps .chr-detail .cd-txt .cd-hp{font-size:16px}#fps .chr-detail .cd-txt h4{font-size:16px;margin-top:4px}#fps .chr-detail .cd-txt p{font-size:15.5px;line-height:1.6}#fps .chr-detail .cd-back{min-height:36px;font-size:15px}}
+@media (max-height:520px){#fps .chr-detail{padding:10px;gap:10px}#fps .chr-detail .cd-txt b{font-size:24px}#fps .chr-detail .cd-txt .cd-hp{font-size:16px}#fps .chr-detail .cd-txt h4{font-size:16px;margin-top:4px}#fps .chr-detail .cd-txt p{font-size:15.5px;line-height:1.6}#fps .chr-detail .cd-back{min-height:32px;font-size:14px;top:8px;right:8px}}
 @media (pointer:coarse) and (max-height:520px){
   #fps .chr-now .cn-pic{height:150px}
   #fps .chr-now #fcntxt > b{font-size:20px}
@@ -804,7 +806,10 @@ function fps(root) {
     P.pv += (tpv - P.pv) * .6;
   });
   // 難易度（やさしい・ふつう・むずかしい）。受けるダメージ・無敵時間・敵の歩く速さが変わる。ブラウザに保存する
-  let nsOn = false;   // テスト用パスワードで入ったとき：新しいしくみ（体力メーター・バランス・難易度・新しいボス演出）を全キャラで
+  // 新しいブランチ（obake-taiji）：パスワードなしでも、テスト用で作った新しいしくみが最初から全部入る
+  const fullOn = true;
+  const newOn = () => testOK || fullOn;   // テスト用で作った遊びの中身（研究室・博士・新しいボス演出など）。テスト用の道具（WAVE選び・デモンストレーション君など）は testOK のまま
+  let nsOn = fullOn;   // テスト用パスワードで入ったとき：新しいしくみ（体力メーター・バランス・難易度・新しいボス演出）を全キャラで
   const DIFF = {
     easy: { name: "やさしい", dmg: .5, inv: 110, spd: .85, text: "受けるダメージが半分、敵が少しおそい" },
     normal: { name: "ふつう", dmg: 1, inv: 70, spd: 1, text: "いつものオバケ退治" },
@@ -860,7 +865,7 @@ function fps(root) {
     spec: "なんでもダルいと思っている大学生。幼いころに自分が能力者だとしり、何事にもやる気が起きなくなる。幼馴染の行方が分からなくなり、友人から館に向かったことを聞き向かう。" };
   const CHARS = {
     hunter: { name: "ハンター", life: 4, cap: 10, base: "pistol", drops: ["mg", "sg"], orb: true, fire: "うつ",
-      pc: "左クリック うつ（マシンガンは長押し）<br>右クリック ナイフ　R リロード　Q 持ちかえ　C 光のシールド",
+      pc: "<span class=\"kr\"><em>左クリック</em>射撃</span><span class=\"kr\"><em>右クリック</em>ナイフ</span><span class=\"kr\"><em>Rキー</em>リロード</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Cキー</em>シールド</span>",
       sp: "うつ・ナイフ・R・盾のボタン　弾数をタップで持ちかえ" },
     brute: { name: "ガンテツ", life: 8, cap: 15, base: "knife", drops: ["shovel", "saw"], orb: false, fire: "こうげき",
       pc: "クリック こうげき（チェンソーは長押し）<br>Q 持ちかえ　X 必殺技（1ゲーム3回）　G ボス戦で武器を投げる",
@@ -915,8 +920,8 @@ function fps(root) {
     pic.replaceChildren(); if (im) { const i2 = im.cloneNode(); i2.className = ""; pic.append(i2); } else pic.textContent = "？";
     const nm = card.querySelector("b"), hp = card.querySelector("span"), ds = card.querySelector("small"), CC = CHARS[k];
     const sp = matchMedia("(pointer:coarse)").matches, locked = card.classList.contains("locked");
-    $("#fcdtxt", root).innerHTML = `<b>${nm ? nm.innerHTML : ""}</b><span class="cd-hp">${hp ? hp.innerHTML : ""}</span>`
-      + (locked ? `<h4>解放の条件</h4><p>${ds ? ds.innerHTML : ""}</p>` : CHR_STORY[k] ? `<h4>キャラ設定</h4><p>${CHR_STORY[k]}</p>` : "")
+    $("#fcdtxt", root).innerHTML = `<b>${nm ? nm.innerHTML : ""}</b><span class="cd-hp">${locked || !CC ? (hp ? hp.innerHTML : "") : `体力 ${nsOn && NSL[k] ? NSL[k].life : CC.life}`}</span>`
+      + (locked ? `<h4>解放の条件</h4><p>${ds ? ds.innerHTML : ""}</p>` : CHR_STORY[k] ? `<h4>ストーリー</h4><p>${CHR_STORY[k]}</p>` : "")
       + (!locked && CC ? `<h4>操作方法</h4><p>${sp ? CC.sp : CC.pc}</p>` : "");
     detEl.classList.add("on"); detEl.setAttribute("aria-hidden", "false"); detEl.scrollTop = 0; $("#fcdback", root).focus();
   }
@@ -1164,7 +1169,7 @@ function fps(root) {
   const nurseCloak = () => stage === "ward" && ward2On() && wave >= 11 && wave <= 14;
   let wDoors = [], wDoorAt = new Map();
   function genWard2(wv) {
-    if (wv === 20 && testOK) return genWard20();
+    if (wv === 20 && newOn()) return genWard20();
     const G = new Uint8Array(MW * MH).fill(21);
     const open = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) G[y * MW + x] = 0; };
     const inCor = (x, y) => (x >= 19 && x <= 23 && y >= 1 && y <= 41) || (y >= 19 && y <= 23 && x >= 1 && x <= 41);
@@ -1212,7 +1217,7 @@ function fps(root) {
   let drips = [];   // 天井から落ちる水滴（テスト用20面）
   function makeDrips(n) {
     drips = [];
-    if (!(testOK && stage === "ward" && n === 20)) return;
+    if (!(newOn() && stage === "ward" && n === 20)) return;
     for (let k = 0, tries = 0; k < 44 && tries < 800; tries++) {
       const x = 1 + Math.floor(Math.random() * (MW - 2)) + .2 + Math.random() * .6, y = 1 + Math.floor(Math.random() * (MH - 2)) + .2 + Math.random() * .6;
       if (cell(x, y) || cell(x + .4, y) || cell(x - .4, y) || drips.some(d => Math.hypot(d.x - x, d.y - y) < 1.8)) continue;
@@ -2120,7 +2125,7 @@ function fps(root) {
     }
     return out;
   }
-  const fogOn = () => testOK && stage === "ward" && wave === 20;   // テスト用20面：霧
+  const fogOn = () => newOn() && stage === "ward" && wave === 20;   // テスト用20面：霧
   function wardOpenDoor(d) { d.open = true; d.closing = false; d.idle = 0; d.t = 30; d.cells.forEach(i => GRID[i] = 0); }
   function wardDoorTick() {
     if (!wDoors.length || stage !== "ward" || !ward2On()) return;
@@ -3049,7 +3054,7 @@ function fps(root) {
   // 分裂ゾンビ（ボス）：倒れるたびに2倍にふえて、最後は64体（7段階）。いちばん小さいサイズは今までと同じ
   const BZ_HP = [30, 18, 10, 6, 4, 3, 2], BZ_SIZE = [1.3, 1.18, 1.06, .95, .85, .76, .68], BZ_SPD = [.02, .024, .027, .031, .035, .038, .042], BZ_LAST = 6;
   const bzTotal = g => g >= BZ_LAST ? BZ_HP[BZ_LAST] : BZ_HP[g] + 2 * bzTotal(g + 1);
-  const bzDown = (x, y, gen, split) => makeEnemy("zombie", x, y, { gen, bz: true, down: true, split, hp: 1, maxhp: 1, size: testOK && BZA ? BZ_SIZE[0] : .42, spd: 0, noTouch: true, downAt: frame });   // テスト用：倒れるときは崩れ落ちる動き   // ゾンビは分裂するたびに小さく速くなる
+  const bzDown = (x, y, gen, split) => makeEnemy("zombie", x, y, { gen, bz: true, down: true, split, hp: 1, maxhp: 1, size: newOn() && BZA ? BZ_SIZE[0] : .42, spd: 0, noTouch: true, downAt: frame });   // テスト用：倒れるときは崩れ落ちる動き   // ゾンビは分裂するたびに小さく速くなる
   // テスト用：分裂ゾンビ（研究員ゾンビ）の動き・水滴・ワクチンの絵
   const BZ_ATL = { walk_f: 16, walk_s: 16, walk_b: 16, rise_f: 16, rise_s: 16, rise_b: 16, fall: 28 };
   let BZA = null, DRIP = null, VACS = null;
@@ -3061,7 +3066,7 @@ function fps(root) {
     const red = f => { const px = new Uint8ClampedArray(f.px); for (let i = 0; i < px.length; i += 4) { if (!px[i + 3]) continue; const L = (px[i] * .3 + px[i + 1] * .5 + px[i + 2] * .2); px[i] = Math.min(255, L * .95 + 18); px[i + 1] = L * .22; px[i + 2] = L * .2; } return { ...f, px }; };   // 赤黒い大蛇
     Object.keys(AT).forEach(n => { const im = new Image(); im.onload = () => { try { got[n] = aotCut(im, AT[n]); } catch (er) {} if (--left === 0 && Object.keys(AT).every(k => got[k])) { const R = {}; for (const k in got) { got[k] = got[k].map(lit); R[k] = got[k].map(red); } SNA = { n: got, r: R }; } }; im.onerror = () => { --left; }; im.src = "snake2/" + n + ".webp"; });
   })();
-  const snkNew = () => testOK && SNA;
+  const snkNew = () => newOn() && SNA;
   // 絵の大きさ：とぐろの幅が1.6マスくらい（飛びこみの絵は少し大きく描かれているので、そのぶん小さく）
   const SNK_S = 3;   // 大きさ（はじめの大きさの何倍か）
   const SNK_K = { al_f: 3.6 * SNK_S / 130, al_s: 3.6 * SNK_S / 130, al_b: 3.6 * SNK_S / 130, cr_f: 3.6 * SNK_S / 130, cr_b: 3.6 * SNK_S / 130, ju: 3.6 * SNK_S / 182 };   // 3倍：立ち上がると約18マス・とぐろの幅は約11マス
@@ -3069,7 +3074,7 @@ function fps(root) {
     names.forEach(n => { const im = new Image(); im.onload = () => { try { got[n] = aotCut(im, BZ_ATL[n]); } catch (er) {} if (--left === 0 && got.walk_f && got.fall && got.rise_f) BZA = got; }; im.onerror = () => { --left; }; im.src = "bzombie/bz_" + n + ".webp"; });
     DRIP = {}; [["top", 12], ["splash", 24], ["drop", 1]].forEach(([n, c]) => { const di = new Image(); di.onload = () => { try { DRIP[n] = aotCut(di, c); } catch (er) {} }; di.src = "bzombie/drip_" + n + ".webp"; });
     const vi = new Image(); vi.onload = () => { try { VACS = aotCut(vi, 1)[0]; } catch (er) {} }; vi.src = "bzombie/vaccine.webp"; }
-  const bzNew = e => e.bz && testOK && BZA;
+  const bzNew = e => e.bz && newOn() && BZA;
   const BZT_SPD = .017;   // テスト用：分裂しても大きさも歩く速さも同じ（ゆっくり）
   function bzTick(e, vx, vy, d) {   // ゆっくり歩く。ときどき両手を前に出して、少しだけダッシュ
     const A = e.arm;
@@ -3231,7 +3236,7 @@ function fps(root) {
   }
   // ======== ステージ（10ウェーブごとに場所が変わる） ========
   // 1〜10：館　11〜20：病棟（1フロア・まっくら・地図が見えない）　21〜29：墓地　30：祭壇　31〜49：館　50：館の前（最後のボス）
-  const labW = n => testOK && n >= 26 && n <= 30;   // テスト用：26〜30面は研究室（中身は新しい病棟のしくみを使う。壁や床の絵はあとで差しかえる）
+  const labW = n => newOn() && n >= 26 && n <= 30;   // テスト用：26〜30面は研究室（中身は新しい病棟のしくみを使う。壁や床の絵はあとで差しかえる）
   let labOn = false;
   const stageOf = n => labW(n) ? "ward" : n === 30 ? "altar" : n >= 50 ? "final" : n <= 10 ? "mansion" : n <= 20 ? "ward" : n < 30 ? "grave" : "mansion";
   const STAGE_NAME = { mansion: "館", ward: "病棟", grave: "墓地", final: "館の前", altar: "祭壇" };
@@ -3297,7 +3302,7 @@ function fps(root) {
     }
   }
   function buildStage(n) {
-    const st = stageOf(n), lab = labW(n), changed = st !== stage || lab !== labOn; fieldK = 0; labOn = lab; labProps = []; if (labOn || (testOK && n >= 24)) lab2Load();   // テスト用：研究室の絵は、24面ごろから先に読んでおく
+    const st = stageOf(n), lab = labW(n), changed = st !== stage || lab !== labOn; fieldK = 0; labOn = lab; labProps = []; if (labOn || (newOn() && n >= 24)) lab2Load();   // テスト用：研究室の絵は、24面ごろから先に読んでおく
     decor = []; pending = []; fDropAt = 0; wardLit = st === "ward" && n >= 16;
     stage = st; WH = st === "ward" && ward2On() ? WALL_BASE * 2 : st === "mansion" || st === "ward" ? WALL_BASE * 3 : WALL_BASE;   // 新しい病棟だけ、天井を一段ひくく   // 天井の高さ
     if (st !== "altar") {
@@ -4163,7 +4168,7 @@ function fps(root) {
     if (n % 5 === 0) {
       const type = n === 40 ? "cloak" : n === 50 ? "knight" : BOSS_ORDER[(n / 5 - 1) % 4], T = TYPES[type];
       const [x, y] = spawnPos(9);
-      if (type === "zombie" && testOK && BZA) {   // テスト用：最初は2体。演出から（とばしたときは、地面から2体出てくる）
+      if (type === "zombie" && newOn() && BZA) {   // テスト用：最初は2体。演出から（とばしたときは、地面から2体出てくる）
         boss = { type, name: T.name, total: 2 * bzTotal(0) * m }; riseAt = 0;
         if (!skip) { bzIntroStart(m); bossEl.classList.remove("on"); return; }
         [0, 1].forEach(k => { const [sx, sy] = spawnPos(8); bzEmerge(sx, sy, 0); });
@@ -4291,7 +4296,7 @@ function fps(root) {
       const left = enemies.filter(e => e.bz && !e.dead && e.hp > 0).reduce((s, e) => s + bzLeft(e, m), 0);
       r = left / boss.total;
       if (gz) { r = Math.max(0, gz.g.hp / gz.g.maxhp); bossName.textContent = `BOSS　巨大ゾンビ`; bossBar.style.width = (r * 100) + "%"; return; }
-      if (testOK && BZA && wave === 20 && !boss.p2 && !zC && !zT && r <= .25 && state === "play") { boss.p2 = true; zTStart(); return; }   // テスト用：体力25％以下で、巨大ゾンビへ
+      if (newOn() && BZA && wave === 20 && !boss.p2 && !zC && !zT && r <= .25 && state === "play") { boss.p2 = true; zTStart(); return; }   // テスト用：体力25％以下で、巨大ゾンビへ
       const n = enemies.filter(e => e.bz && !e.down && !e.dead && e.hp > 0).length, nd = enemies.filter(e => e.bz && e.down && !e.dead && e.hp > 0).length;
       bossName.textContent = `BOSS　${boss.name}　のこり ${n}体` + (nd ? `　たおれている ${nd}体（起き上がりまで ${Math.max(0, Math.ceil((riseAt - frame) / 60))}秒）` : "");
     } else if (boss.type === "multi") {
@@ -4486,7 +4491,7 @@ function fps(root) {
     // 敵と落ちている武器（遠い順に描く。壁より奥なら隠れる）
     const invDet = 1 / (plx * dy - dx * ply);
     const items = enemies.filter(e => !e.away && !e.nfHide)
-      .concat(drops.filter(d => d.fl === curFl && (d.t < 1000 || d.id === "horn" || d.id === "nkeye" || d.id === "shhat" || d.id === "letter" || d.id === "mpiece" || Math.floor(frame / 6) % 2)).map(d => ({ x: d.x, y: d.y, spr: d.id === "vaccine" && testOK && VACS ? VACS : PICK[d.id], size: d.id === "mpiece" ? .9 : d.id === "vaccine" && testOK && VACS ? .42 : d.id === "horn" ? .5 : d.id === "orb" || d.id === "energy" ? .2 : .28, float: true, ph: d.ph, drop: true })))
+      .concat(drops.filter(d => d.fl === curFl && (d.t < 1000 || d.id === "horn" || d.id === "nkeye" || d.id === "shhat" || d.id === "letter" || d.id === "mpiece" || Math.floor(frame / 6) % 2)).map(d => ({ x: d.x, y: d.y, spr: d.id === "vaccine" && newOn() && VACS ? VACS : PICK[d.id], size: d.id === "mpiece" ? .9 : d.id === "vaccine" && newOn() && VACS ? .42 : d.id === "horn" ? .5 : d.id === "orb" || d.id === "energy" ? .2 : .28, float: true, ph: d.ph, drop: true })))
       .concat(orbs.filter(o => o.fl === curFl).map(o => ({ x: o.x, y: o.y, spr: PICK.orb, size: .2, float: !o.landed, ph: 0, drop: true, glow: true })))
       .concat(corpses.filter(c => c.fl === curFl).map(c => ({ x: c.x, y: c.y, spr: CORPSE, size: .42, ph: 0, drop: true, twitch: true })))
       .concat(orbiting() ? [0, 1, 2, 3].map(i => ({ x: P.x + Math.cos(orbitA + i * Math.PI / 2) * ORBIT_R, y: P.y + Math.sin(orbitA + i * Math.PI / 2) * ORBIT_R, spr: THROWN.shovel, size: THROWN_SIZE.shovel, ph: 0, drop: true, z: eye() * .7 - THROWN_SIZE.shovel * .75 / 2 + .1 })) : [])   // 4本のスコップ
@@ -4974,17 +4979,17 @@ function fps(root) {
     const list = aim();
     if (W.spread) {
       // ショットガン：前方の広い範囲にいる敵ぜんぶに当たる（ふつうの敵は1発、ボスは6ダメージ）
-      const sgR = testOK ? GUN_RNG.sg : 9;
+      const sgR = newOn() ? GUN_RNG.sg : 9;
       list.filter(o => o.vis && (o.tY < sgR || o.e.giant) && (!o.e.giant || RH / 2 < wtop[RW >> 1]) && Math.abs(o.cx - RW / 2) < o.w * o.e.hitW + RW * .14 && o.top - RH * .14 <= RH / 2 && RH / 2 <= o.bot + RH * .14)
         .forEach(o => {
           // テスト用：近いほど強い（SG_NEARマスまでは今までと同じ、射程のはしで3割）
-          const f = !testOK ? 1 : o.tY <= SG_NEAR ? 1 : Math.max(SG_FAR, 1 - (o.tY - SG_NEAR) / (sgR - SG_NEAR) * (1 - SG_FAR));
+          const f = !newOn() ? 1 : o.tY <= SG_NEAR ? 1 : Math.max(SG_FAR, 1 - (o.tY - SG_NEAR) / (sgR - SG_NEAR) * (1 - SG_FAR));
           if (isBoss(o.e) || o.e.tough) hitWith(o, W.dmg * f);
           else { bleedAt(o, 24); damage(o.e, f >= 1 ? o.e.hp : Math.max((o.e.maxhp || o.e.hp) * f, .1)); }
         });
     } else {
-      const best = list.filter(o => o.vis && Math.abs(o.cx - RW / 2) < o.w * o.e.hitW && o.top <= RH / 2 && RH / 2 <= o.bot && (o.e.giant ? RH / 2 < wtop[RW >> 1] : o.tY < zbuf[RW >> 1]) && (!testOK || !GUN_RNG[a.id] || o.tY < GUN_RNG[a.id])).sort((p, q) => p.tY - q.tY)[0];   // テスト用：射程より遠い敵には当たらない
-      if (best) hitWith(best, W.dmg * (a.id === "mg" && hunterLv() >= 2 ? (testOK ? 1.5 : 2) : 1) * (testOK && a.id === "pistol" && hunterLv() >= 1 ? .6 : 1));   // 強化マシンガンは威力2倍（テスト用は1.5倍）／テスト用：3連射のハンドガンは1発0.6
+      const best = list.filter(o => o.vis && Math.abs(o.cx - RW / 2) < o.w * o.e.hitW && o.top <= RH / 2 && RH / 2 <= o.bot && (o.e.giant ? RH / 2 < wtop[RW >> 1] : o.tY < zbuf[RW >> 1]) && (!newOn() || !GUN_RNG[a.id] || o.tY < GUN_RNG[a.id])).sort((p, q) => p.tY - q.tY)[0];   // テスト用：射程より遠い敵には当たらない
+      if (best) hitWith(best, W.dmg * (a.id === "mg" && hunterLv() >= 2 ? (newOn() ? 1.5 : 2) : 1) * (newOn() && a.id === "pistol" && hunterLv() >= 1 ? .6 : 1));   // 強化マシンガンは威力2倍（テスト用は1.5倍）／テスト用：3連射のハンドガンは1発0.6
       else if (a.id === "pistol" && moonHit()) { burstLeft = 0; getRocket(); }   // 空の月に当たった
     }
     if (a.ammo === 0) startReload();
@@ -5393,7 +5398,7 @@ function fps(root) {
       setTimeout(() => { if (state === "play") { bossEl.classList.remove("on"); drops.push({ x: MW / 2 + 2.3, y: FAC_Y + 6.5, fl: curFl, id: "horn", t: 0, ph: 0 });   /* 角は、光の壁（アオツノが出てくるところ）から少しはなれた、中心から少し右 */ banner("アオツノの角が落ちた…", true); noise(.6, .3, 900); } }, 1800);   // 青黒い角が落ちてくる
     }
     // 落とし物：武器（10％）。ハンターは光の球（12％）も
-    const DR = testOK && wave === 20 && e.bz ? .05 : DROP_RATE;   // テスト用20面：武器も5％
+    const DR = newOn() && wave === 20 && e.bz ? .05 : DROP_RATE;   // テスト用20面：武器も5％
     const dropId = chr === "tokko" ? (Math.random() < (DR === DROP_RATE ? .18 : .05) ? "theal" : Math.random() < DR / 2 ? "wave" : null)   // 特攻隊：タックルヒーラーだけ18％
       : Math.random() < DR ? C().drops[Math.random() < .5 ? 0 : 1] : null;
     if (dropId) drops.push({ x: e.x, y: e.y, fl: curFl, id: dropId, t: 0, ph: Math.random() * 6 });
@@ -5405,7 +5410,7 @@ function fps(root) {
     hud();
     if (e.bz) {   // 分裂ゾンビ（ボス）：倒れて、次の起き上がりで2体に分かれる（最後の64体は本当に倒れる）
       if (Math.random() < .05) drops.push({ x: e.x, y: e.y, fl: curFl, id: "vaccine", t: 0, ph: Math.random() * 6 });   // ワクチン（5％）
-      if (testOK && BZA) e.dead = 1;   // テスト用：倒れた絵（崩れ落ちる）にすぐ入れかわる
+      if (newOn() && BZA) e.dead = 1;   // テスト用：倒れた絵（崩れ落ちる）にすぐ入れかわる
       if (e.gen < BZ_LAST) {
         enemies.push(bzDown(e.x, e.y, e.gen, true));
         if (!riseAt) riseAt = frame + RISE_EVERY;
@@ -6180,8 +6185,8 @@ function fps(root) {
     if (F.t % 30 === 0 && F.t < 150) beep(700 + F.t * 3, .08, "square", .045);   // カウントの音
     if (F.t < 150) return true;
     const dd = Math.hypot(P.x - e.x, P.y - e.y);
-    booms.push({ x: e.x, y: e.y, z: Math.max(0, e.z - .4), t: 0, life: 40, size: testOK ? 3.8 : 2.6, kind: "fire" }); boomFlash = Math.max(boomFlash, 12); shakeT = Math.max(shakeT, 14); noise(.8, .6, 500); beep(50, .6, "sawtooth", .08);
-    if (!F.melee && dd < (testOK ? 3.6 : 2.4) && state === "play" && !inv) hurt(16);   // 爆発に巻きこまれる（テスト用は広め）
+    booms.push({ x: e.x, y: e.y, z: Math.max(0, e.z - .4), t: 0, life: 40, size: newOn() ? 3.8 : 2.6, kind: "fire" }); boomFlash = Math.max(boomFlash, 12); shakeT = Math.max(shakeT, 14); noise(.8, .6, 500); beep(50, .6, "sawtooth", .08);
+    if (!F.melee && dd < (newOn() ? 3.6 : 2.4) && state === "play" && !inv) hurt(16);   // 爆発に巻きこまれる（テスト用は広め）
     e.fuse = null;
     if (e.mini) { nk.bursts.push({ x: e.x, y: e.y, z: e.z, t: 0, col: e.tint }); if (!sfx("blood", 1)) noise(.4, .6, 700); e.hp = 0; e.dead = 1; }
     else nkBurst(e);
@@ -6455,7 +6460,7 @@ function fps(root) {
     if (e.spit >= s0 && e.spit <= s1) {   // 毎フレーム出して、つながった筒のような液体にする
       e.spitA += wrapA(Math.atan2(P.y - e.y, P.x - e.x) - e.spitA) * .03;   // 少しだけプレイヤーを追う
       const sp = small ? .13 : .16, mz = e.size * .3, rg = small ? 5.5 : BB_RANGE, w = e.spit < s0 + 3 ? (e.spit - 13) / 4 : e.spit > s1 - 3 ? (s1 + 1 - e.spit) / 4 : 1;
-      for (const da of small || !nsOn ? [0] : testOK ? [0, -.42, .42, -.84, .84] : [0, -.42, .42]) {   // テスト用は5方向
+      for (const da of small || !nsOn ? [0] : newOn() ? [0, -.42, .42, -.84, .84] : [0, -.42, .42]) {   // テスト用は5方向
         const a = e.spitA + da;
         bbSp.push({ x: e.x + Math.cos(a) * (small ? .3 : .5), y: e.y + Math.sin(a) * (small ? .3 : .5), z: mz, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: -mz / (rg / sp), dist: 0, range: rg, fl: curFl, n: e.spit, w: w * (small ? .6 : 1), dmg: small ? 5 : 9, pud: true });
       }
@@ -7918,13 +7923,13 @@ function fps(root) {
         downs.forEach(c => {
           c.hp = 0; c.dead = 0;
           const ng = c.split ? c.gen + 1 : c.gen, hp = Math.ceil(BZ_HP[ng] * mm), a = Math.random() * Math.PI;
-          if (testOK && BZA) {   // テスト用：もとのゾンビはその場で起き上がる。分かれたほうは近くの地面から出てくる
+          if (newOn() && BZA) {   // テスト用：もとのゾンビはその場で起き上がる。分かれたほうは近くの地面から出てくる
             enemies.push(makeEnemy("zombie", c.x, c.y, { gen: ng, bz: true, hp, maxhp: hp, size: BZ_SIZE[0], spd: BZT_SPD, rise: 64, riseMax: 64 }));
             if (c.split) { let ex = c.x, ey = c.y; for (let k = 0; k < 20; k++) { const aa = Math.random() * 7, x2 = c.x + Math.cos(aa) * 1.3, y2 = c.y + Math.sin(aa) * 1.3; if (!cell(x2, y2) && !cell(x2 + .3, y2) && !cell(x2 - .3, y2) && !cell(x2, y2 + .3) && !cell(x2, y2 - .3)) { ex = x2; ey = y2; break; } } bzEmerge(ex, ey, ng, hp); }
             return;
           }
           (c.split ? [-1, 1] : [0]).forEach(sg => {
-            const z = makeEnemy("zombie", c.x, c.y, { gen: ng, bz: true, hp, maxhp: hp, size: BZ_SIZE[ng], spd: BZ_SPD[ng], rise: testOK && BZA ? 64 : 40, riseMax: testOK && BZA ? 64 : 40 });
+            const z = makeEnemy("zombie", c.x, c.y, { gen: ng, bz: true, hp, maxhp: hp, size: BZ_SIZE[ng], spd: BZ_SPD[ng], rise: newOn() && BZA ? 64 : 40, riseMax: newOn() && BZA ? 64 : 40 });
             moveBy(z, Math.cos(a) * sg * .45, Math.sin(a) * sg * .45); enemies.push(z);
           });
         });
@@ -8330,7 +8335,7 @@ function fps(root) {
     eng: { name: "エンジニア", pic: "chara/engineer.webp", lines: ["もぉ～！！なんでこんな気味の悪いところ来ないといけないの！", "あいつ一人でなんでもこなすんでしょ？", "上も一応で人に仕事押しつけないでよっ！", "え...何あの人、きもっ！", "もう体調不良とか嘘ついてこなければよかったぁ～...", "あぁーーーーっ！！！！"] },
   };
   function opStart() {
-    if (!testOK || wave !== 1 || !OP_LINES[chr]) return;
+    if (!newOn() || wave !== 1 || !OP_LINES[chr]) return;
     const D = OP_LINES[chr], ov = $("#fop", root);
     ov.querySelector(".op-pic").src = D.pic; ov.querySelector(".op-name").textContent = D.name; ov.querySelector(".op-line").textContent = "";
     ov.classList.remove("fade", "show", "done", "shake"); ov.classList.add("on");
@@ -8370,7 +8375,7 @@ function fps(root) {
   }
   $("#fop", root).addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (e.target.closest(".op-skip")) opEnd(); else opNext(); });
   addEventListener("keydown", e => { if (opTalk && state === "play" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); opNext(); } });
-  function xOn() { return testOK || demoOn; }   // テスト用で作ったもののうち、デモ版1.3verにも入れたもの（館のオバケの声・アカンボウの笑い声・影ノ男の後半の曲・クリア特典の会話）
+  function xOn() { return testOK || demoOn || fullOn; }   // テスト用で作ったもののうち、デモ版1.3verにも入れたもの（館のオバケの声・アカンボウの笑い声・影ノ男の後半の曲・クリア特典の会話）
   function demoEnd() {   // 15面クリアの扉に入ると：暗転して「ここまでです」、まわりをかわいいオバケが飛ぶ → スタート画面へ（テスト用：ボタンを押すと制作オバケが話しかけてくる）
     demoTimers.forEach(clearTimeout); demoTimers = [];
     const talkOn = xOn(), clearDiff = DIFF[diff] ? diff : "normal";   // クリア特典の会話（テスト用・デモ版）。クリアした難易度はここで決まる
@@ -8534,7 +8539,7 @@ function fps(root) {
       }
       const bh = boss && bossEl.classList.contains("on") ? Math.max(0, (parseFloat(bossBar.style.width) || 0) / 100) : null;
       liveCh.send({ type: "broadcast", event: "st", payload: {
-        id: LIVE_ID, chr, cn: C().name, df: (DIFF[diff] || {}).name || diff, md: demoOn ? "デモ版" : nsOn ? "テスト" : "通常版",
+        id: LIVE_ID, chr, cn: C().name, df: (DIFF[diff] || {}).name || diff, md: demoOn ? "デモ版" : testOK ? "テスト" : "通常版",
         wv: wave, sg: STAGE_NAME[stage] || stage, fl: curFl, x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, a: Math.round(P.a * 100) / 100,
         hp: Math.round(life), mh: Math.round(maxLife), st: state, cine: cineOn() ? 1 : 0, bh, en, dr: door && door.fl === curFl ? [door.x, door.y] : null, t: Math.round((Date.now() - LIVE_T0) / 1000),
         coarse: coarse ? 1 : 0,

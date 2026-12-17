@@ -51,7 +51,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes theendIn{from{opacity:0;filter:blur(8px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
 #fps.epi-down .dot-hud,#fps.epi-down .fps-map,#fps.epi-down .fps-ammo,#fps.epi-down .fps-pause,#fps.epi-down .fps-fire,#fps.epi-down .fps-knife,#fps.epi-down .fps-rl{opacity:0;transition:opacity 1.2s}
 /* キャラ選択画面：ゲームの画面とは別の背景（夜空・月・館・霧・オバケ）。一時停止中は今までどおりゲームが透けて見える */
-#fps #fstart:not(.paused){background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.5)),url("bg/fps_start.webp") 50% 50%/cover no-repeat,#05060f}   /* 夜の館の絵（文字が読めるように少し暗く） */
+#fps #fstart:not(.paused){background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.5)),var(--chbg,url("bg/fps_start.webp")) 50% 50%/cover no-repeat,#05060f;transition:background-image .5s}   /* 選んでいるキャラの背景（文字が読めるように少し暗く。ないキャラは夜の館） */
 #fps #fstart:not(.paused) p{text-shadow:0 0 6px #000,2px 2px 0 #000}
 @keyframes fstartbg{
   0%{background-position:-8% 48%,108% 30%,0 100%,50% 100%,0 0,13px 21px,51px 7px,29px 43px,0 0}
@@ -882,6 +882,9 @@ function fps(root) {
   };
   let chr = "hunter"; try { const c = localStorage.getItem("asobi-fps-chr"); if (CHARS[c]) chr = c; } catch (e) {}
   const C = () => CHARS[chr];
+  // スタート画面の背景：選んでいるキャラごとに変わる（先に読みこんでおく）
+  const CHR_BG = { hunter: "bg/chr_hunter.webp", brute: "bg/chr_brute.webp", eng: "bg/chr_eng.webp", tokko: "bg/chr_tokko.webp", spec: "bg/chr_spec.webp" };
+  Object.values(CHR_BG).forEach(u => { const im = new Image(); im.src = u; });
   const CN_POS = { hunter: "50% 0%", brute: "50% 0%", eng: "45% 0%", tokko: "50% 0%", spec: "50% 0%" };   // キャラの絵はどれも 3:4（900×1200）
   function applyChr() {
     { const ab = $("#ftestaot", root); if (ab) ab.hidden = !(testOK && chr === "demo"); }   // デモンストレーション君のときだけ：人型アオツノといきなり戦える
@@ -893,6 +896,7 @@ function fps(root) {
       tmp.querySelectorAll("img").forEach(x => x.remove());
       if (!card.classList.contains("locked") && CHARS[chr]) { const hp = tmp.querySelector("span"); if (hp) hp.textContent = `体力 ${lifeOf()}`; }   // 体力はゲームの中と同じ数字（メーターなら100など）
       $("#fcntxt", root).innerHTML = tmp.innerHTML;   // ストーリーは「くわしく」のページだけに出す
+      $("#fstart", root).style.setProperty("--chbg", CHR_BG[chr] && !card.classList.contains("locked") ? `url("${CHR_BG[chr]}")` : `url("bg/fps_start.webp")`);
       if (im) { if (cn.getAttribute("src") !== im.getAttribute("src")) cn.src = im.getAttribute("src"); cn.style.objectPosition = CN_POS[chr] || "50% 8%"; cn.parentNode.style.display = ""; }
       else cn.parentNode.style.display = "none";
     }

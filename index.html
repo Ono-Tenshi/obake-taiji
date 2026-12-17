@@ -4518,7 +4518,7 @@ function fps(root) {
       .concat(orbs.filter(o => o.fl === curFl).map(o => ({ x: o.x, y: o.y, spr: PICK.orb, size: .2, float: !o.landed, ph: 0, drop: true, glow: true })))
       .concat(corpses.filter(c => c.fl === curFl).map(c => ({ x: c.x, y: c.y, spr: CORPSE, size: .42, ph: 0, drop: true, twitch: true })))
       .concat(orbiting() ? [0, 1, 2, 3].map(i => ({ x: P.x + Math.cos(orbitA + i * Math.PI / 2) * ORBIT_R, y: P.y + Math.sin(orbitA + i * Math.PI / 2) * ORBIT_R, spr: THROWN.shovel, size: THROWN_SIZE.shovel, ph: 0, drop: true, z: eye() * .7 - THROWN_SIZE.shovel * .75 / 2 + .1 })) : [])   // 4本のスコップ
-      .concat(thrown.filter(t => t.fl === curFl).map(t => ({ x: t.x, y: t.y, spr: THROWN[t.id], size: THROWN_SIZE[t.id], ph: 0, drop: true, z: t.z - THROWN_SIZE[t.id] * .75 / 2 + .1 })))   // 縦向きの絵のまんなかが飛んでいる高さ
+      .concat(thrown.filter(t => t.fl === curFl && !t.streak).map(t => ({ x: t.x, y: t.y, spr: THROWN[t.id], size: THROWN_SIZE[t.id], ph: 0, drop: true, z: t.z - THROWN_SIZE[t.id] * .75 / 2 + .1 })))   // 縦向きの絵のまんなかが飛んでいる高さ
       .concat(crates.filter(c => c.fl === curFl).map(c => ({ x: c.x, y: c.y, spr: CRATE, size: .55, ph: 0, drop: true, hit: c.hit })))
       .concat(snakeExtras()).concat(goo.length ? gooItems() : []).concat(epiItems()).concat(nk ? nkItems() : []).concat(shSplit ? shSplitItems() : []).concat(shDeath ? shDeathItems() : []).concat(shAlly ? allyItems() : []).concat(bbC ? bbCineItems() : []).concat(bbItems())
       .concat(rockets.map(r => ({ x: r.x, y: r.y, spr: ROCKET_FLY, size: .32, drop: true, z: r.z - .12 })))
@@ -4592,7 +4592,7 @@ function fps(root) {
       gore = gore.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += .16 * RW / 480; b.vx *= .96; return --b.life > 0; });
       for (const b of gore) { g.fillStyle = b.gr === 2 ? `rgb(${Math.min(255, b.c * 1.5) | 0},${Math.min(255, b.c * 1.3) | 0},${b.c * .2 | 0})` : b.gr ? `rgb(${b.c * .35 | 0},${Math.min(255, b.c * 1.25) | 0},${b.c * .12 | 0})` : `rgb(${b.c},${b.c * .06 | 0},${b.c * .08 | 0})`; g.fillRect(b.x | 0, b.y | 0, b.s, b.s); }
     }
-    drawRedCircles();
+    drawRedCircles(); drawKnifeStreaks();
     if (epi && epi.aot && epi.aot.dashFx > 0) drawAotDash(epi.aot, H2, E, dx, dy, plx, ply, invDet);   // 突進斬りのスピード線
     if (chr === "spec" && !cineOn()) drawSpecWorld();   // ボスの演出中は魔法陣を出さない
     if (nv) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(110,255,130)"; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = "rgba(40,255,90,.07)"; g.fillRect(0, 0, RW, RH); }   // 緑の暗視の視界
@@ -4671,11 +4671,39 @@ function fps(root) {
   const KN = { fr: [], xh: "", left: 8, ok: false }, KN_W = 245, KN_H = 197;
   for (let k = 0; k < 7; k++) { const im = new Image(); im.onload = () => { KN.fr[k] = { w: KN_W, h: KN_H, canvas: im }; if (--KN.left === 0) KN.ok = true; }; im.src = `hg/kn_${String(k).padStart(2, "0")}.webp`; }
   { const im = new Image(); im.onload = () => { if (--KN.left === 0) KN.ok = true; }; im.src = "hg/kxh_0.webp"; KN.xh = im.src; }
+  // ボス戦でナイフを投げるモーション（0〜6：持ちかえて振りかぶる／7〜13：手をはなして飛んでいく）。そのあとは白い細い線で飛ぶ
+  const KT_META = [[247,333],[172,333],[178,333],[160,333],[155,333],[155,333],[161,333],[182,170],[183,170],[220,170],[145,170],[170,170],[170,170],[161,170]];
+  const KT = { fr: [], left: 14, ok: false };
+  for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { KT.fr[k] = { w: KT_META[k][0], h: KT_META[k][1], canvas: im }; if (--KT.left === 0) KT.ok = true; }; im.src = `hg/kt_${String(k).padStart(2, "0")}.webp`; }
+  const KT_D = [2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2], KT_IDX = KT_D.flatMap((d, i) => Array(d).fill(i)), KT_LEN = KT_IDX.length;
+  let kThrow = 0, kBack = 0;   // kThrow：投げるモーションの何コマ目か／kBack：投げたあと、次のナイフが下から出てくる
+  function drawThrowArt(m) {
+    const k = KT_IDX[Math.min(KT_LEN, kThrow) - 1], a = KT.fr[k];
+    const s3 = RH * .62 / 197, s1 = s3 * 1.2, fx = RW + 2 - 57 * s3, fy = RH + 2 - 123 * s3;   // 下の段の最初のこぶしの位置に、上の段の最後のこぶしを合わせる
+    const s = k < 7 ? s1 : s3, X = k < 7 ? fx + 90 * s1 : RW + 2, Y = k < 7 ? fy + 270 * s1 : RH + 2, W = a.w * s, H = a.h * s;
+    blitArt(a, X - W / 2, Y - H / 2, W, 0, false, m);
+  }
+  function drawKnifeStreaks() {
+    const ks = thrown.filter(t => t.streak && t.fl === curFl && t.ox !== undefined); if (!ks.length) return;
+    const dx = Math.cos(P.a), dy = Math.sin(P.a), plx = -dy * planeLen, ply = dx * planeLen, invDet = 1 / (plx * dy - dx * ply), H2 = horizon(), E = eye(), u = RW / 480;
+    const scr = (wx, wy, z) => { const t = project({ x: wx, y: wy }, dx, dy, plx, ply, invDet); return t.tY < .2 ? null : [RW / 2 * (1 + t.tX / t.tY), H2 + proj * (E - z) / t.tY, t.tY]; };
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (const t of ks) {
+      const h = scr(t.x, t.y, t.z); if (!h) continue;
+      const col = Math.max(0, Math.min(RW - 1, h[0] | 0)); if (h[2] > zbuf[col] + .3) continue;   // かべの向こうなら見えない
+      const k = Math.min(.85, 1.2 / (1 + t.dist)), tl = [h[0] + (RW * .72 - h[0]) * k, h[1] + (RH * .8 - h[1]) * k];   // 尾っぽは投げた手（右下）の方へのびる。遠くへ行くほど短くなる
+      const vx = h[0] - tl[0], vy = h[1] - tl[1], L = Math.hypot(vx, vy) || 1, nx = -vy / L, ny = vx / L;
+      const line = (x0, y0, x1, y1, w, al) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(1, `rgba(255,255,255,${al})`); g.strokeStyle = gr; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+      line(tl[0], tl[1], h[0], h[1], 1.6 * u, .95);   // まんなかの線
+      for (const sd of [-1, 1]) { const o = sd * 3.2 * u; line(tl[0] + vx * .35 + nx * o, tl[1] + vy * .35 + ny * o, h[0] - vx * .12 + nx * o, h[1] - vy * .12 + ny * o, .8 * u, .55); }   // 両側の細い線
+    }
+    g.restore();
+  }
   const knifeArt = () => KN.ok && arms[cur] && arms[cur].id === "knife";
   function drawKnife(m, bobY) {
     const p = knifeT > 0 ? 1 - knifeT / 18 : 0, sw = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
     const k = Math.round(sw * 6), H = RH * .62 * (1 + sw * .12), W = H * KN_W / KN_H;   // こうげき：刃を立てながら、少し前（まんなか）へ突き出す
-    const cx = RW + 2 - W / 2 - sw * RW * .07, cy = RH + 2 - H / 2 - sw * RH * .05 + bobY;
+    const cx = RW + 2 - W / 2 - sw * RW * .07, cy = RH + 2 - H / 2 - sw * RH * .05 + bobY + (kBack / 10) * RH * .45;   // 投げたあとは、下から出てくる
     blitArt(KN.fr[k], cx, cy, W, 0, false, m);
   }
   const artGun = () => { const id = arms[cur] && arms[cur].id; return id === "pistol" && HG.ok ? "pistol" : id === "mg" && MG.ok ? "mg" : id === "sg" && SGA.ok ? "sg" : null; };
@@ -4757,6 +4785,7 @@ function fps(root) {
         if (orbiting() && knifeT > 0 && ART["ナイフ"]) { const p = 1 - knifeT / 18, sw = Math.sin(p * Math.PI); blitArt(ART["ナイフ"], RW * (.74 - sw * .3), RH * (.8 - sw * .1) + bobY, .3 * RW, -.05 - sw * 1.1, true, m); }
         return true;
       }   // ブーメランが飛んでいるあいだは手ぶら
+      if (id === "knife" && kThrow && KT.ok) { drawThrowArt(m); return true; }
       if (id === "knife" && KN.ok) { drawKnife(m, bobY); return true; }
       const p = knifeT > 0 ? 1 - knifeT / 18 : 0, swing = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
       const vib = sawT > 0 ? (Math.random() - .5) * RW * .012 : 0, size = { knife: .3, shovel: .42, saw: .5, punch: .3, tackle: .36 }[id] * RW;
@@ -5156,8 +5185,12 @@ function fps(root) {
     if (!canThrow()) { if (chr === "brute" && state === "play") { beep(150, .08, "square", .04); banner("投げられるのはボス戦だけ"); } return; }
     if (throwCool > 0) return;
     const a = arms[cur], T = THROW[a.id]; if (!T) return;
-    throwCool = T.cool; knifeT = 18;
+    if (a.id === "knife" && KT.ok) { throwCool = T.cool + KT_LEN; kThrow = 1; noise(.12, .12, 2000); return; }   // ナイフ：投げるモーションのあとで飛ばす
+    throwCool = T.cool; knifeT = 18; launchThrow(a, T);
+  }
+  function launchThrow(a, T) {
     const th = { id: a.id, x: P.x, y: P.y, fl: curFl, vx: Math.cos(P.a) * .32, vy: Math.sin(P.a) * .32, dist: 0, z0: eye(), pv: P.pv, z: eye(), dmg: T.dmg };
+    if (a.id === "knife" && KT.ok) th.streak = true;   // 飛んでいるナイフは、白い細い線で見せる
     if (a.id === "saw" && bruteLv() >= 3) { th.saw = true; th.fuel = a.ammo; }   // 刺さって、燃料が切れるまで回る
     if (stage === "final") {
       // ラスボス戦：照準に重なっている相手（屋根の上のアオツノや手）に、どこまでも飛んでいって当たる
@@ -5240,6 +5273,7 @@ function fps(root) {
         if (t.fuel <= 0 && bruteLv() >= 3) explode(t.x, t.y, 1, null, { r: 4, boss: 30, msg: "燃料切れ！ チェンソーが大爆発！" });   // 刺さったチェンソーも燃料切れで大爆発
         return t.fuel > 0;
       }
+      t.ox = t.x; t.oy = t.y; t.oz = t.z;   // ひとつ前の位置（白い線の尾っぽ用）
       if (t.target) {   // ねらった相手に向かって飛ぶ（かべも距離も関係なし）
         const e = t.target;
         if (e.dead || (e.hp <= 0 && !e.proxy)) return false;
@@ -7835,6 +7869,8 @@ function fps(root) {
     shieldEl.classList.toggle("on", shieldT > 0); shieldEl.classList.toggle("ending", shieldT > 0 && shieldT < 180);
     if (turrets.length) updateTurrets();
     if (throwCool) throwCool--;
+    if (kThrow) { if (state !== "play" || !arms[cur] || arms[cur].id !== "knife") kThrow = 0; else if (++kThrow > KT_LEN) { kThrow = 0; kBack = 10; launchThrow(arms[cur], THROW.knife); } }
+    if (kBack) kBack--;
     if (thrown.length) updateThrown();
     if (rockets.length || booms.length || boomFlash || rocketHold) updateRockets();
     ambientSfx(); if (goo.length) updateGoo();

@@ -4549,7 +4549,8 @@ function fps(root) {
       .concat(decor.filter(d => d.fl === curFl)).concat(drips.length ? dripItems() : []).concat(gz || gzD ? gzItems() : []).concat(labCaps.length || labWrecks.length || labFx.length || labBeams.length || labProps.length || drArm ? labItems() : []).concat(mClone ? cloneItems() : [])
       .concat(enemies.filter(e => e.ring && Math.floor(frame / 5) % 2).filter(e => Math.hypot(e.ring[0] - P.x, e.ring[1] - P.y) > 1.2).map(e => ({ x: e.ring[0], y: e.ring[1], spr: RING, size: e.big ? .66 : .4, still: true, drop: true })))   // 巨大な手は印も大きい
       .concat(enemies.filter(e => e.rings && frame < e.ringOff && Math.floor(frame / 5) % 2).flatMap(e => e.rings.filter(r => Math.hypot(r[0] - P.x, r[1] - P.y) > 3).map(r => ({ x: r[0], y: r[1], spr: RING, size: .32, still: true, drop: true }))))
-      .concat(turrets.filter(t => t.fl === curFl && (t.life > 180 || Math.floor(frame / 6) % 2)).map(t => turretItem(t, plx, ply)));   // 敵の方を向く（ガトリングは前・横・うしろの絵）
+      .concat(turrets.filter(t => t.fl === curFl && (t.life > 180 || Math.floor(frame / 6) % 2)).map(t => turretItem(t, plx, ply)))
+      .concat(rc && RCSH && rcLow() && rc.fl === curFl ? [{ x: rc.sx, y: rc.sy, spr: RCSH, size: 1.15, ph: 0, drop: true, still: true }] : []);   // ラジコン中：自分の体を守るシールド   // 敵の方を向く（ガトリングは前・横・うしろの絵）
     const list = items.map(e => ({ e, ...project(e, dx, dy, plx, ply, invDet) })).filter(o => o.tY > .15).sort((a, b) => b.tY - a.tY);
     const hpBars = [];
     for (const { e, tX, tY } of list) {
@@ -4845,7 +4846,10 @@ function fps(root) {
     if (state !== "play" || curFl !== rc.fl) { if (rcLow()) endRC(); rc = null; return; }
     rc.t++;
     if (rc.t === RC_ST * 1.5 + RC_TIME) endRC();   // 2回目の砂嵐のまんなかで、もとの場所の目線にもどる
-    if (rc.t === RC_ST + RC_TIME) { noise(.7, .25, 6000); banner("ラジコン おわり"); }
+    if (rc.t === RC_ST + RC_TIME) noise(.7, .25, 6000);   // おわりの砂嵐（文字は出さない）
+    if (rc.t === RC_ST / 2) {   // 車のカメラに切りかわる：車はシールドの少し前から走り出す
+      for (const d of [.9, .6, .35]) { const x = P.x + Math.cos(P.a) * d, y = P.y + Math.sin(P.a) * d; if (!cell(x, y)) { P.x = x; P.y = y; break; } }
+    }
     if (rc.t >= RC_ST * 2 + RC_TIME) { rc = null; ammoHud(); return; }
     if (rc.tr.length) rc.tr = rc.tr.filter(r => ++r.t < 5);
     if (rc.fire > 0) rc.fire--;
@@ -4898,6 +4902,8 @@ function fps(root) {
       g.fillText(`● ラジコン　のこり ${left}秒`, RW / 2, RH - 8 * u); g.textAlign = "left";
     }
   }
+  // ラジコンを使っているあいだ、プレイヤーのいた場所に置くシールド（ラジコンが終わったら消える）
+  let RCSH = null; { const im = new Image(); im.onload = () => { try { RCSH = aotCut(im, 1)[0]; } catch (er) {} }; im.src = "hg/rcshield.webp"; }
   // ラジコンを選んでいるときの手（コントローラー）
   const CTL = new Image(); CTL.src = "hg/ctl.webp";
   let ctlUp = 0;

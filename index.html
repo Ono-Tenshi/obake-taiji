@@ -4605,14 +4605,15 @@ function fps(root) {
     if (chr === "tokko" || (chr === "brute" && dashT > 0)) drawTokkoFx();
     if (chr === "spec") drawSpecFx();
     // 照準（まんなかの点は別に重ねている）
-    g.fillStyle = cine ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)";
+    const xhImg = root.classList.contains("hg-xh");   // 絵の照準を出しているときは、前の照準は描かない
+    g.fillStyle = cine || xhImg ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)";
     const c = Math.max(1, (RW / 160) | 0);
     g.fillRect(RW / 2 - 5 * c, RH / 2, 3 * c, c); g.fillRect(RW / 2 + 3 * c, RH / 2, 3 * c, c);
     if (cineDark > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, cineDark)})`; g.fillRect(0, 0, RW, RH); }   // 演出の暗転
     if (trans) { g.fillStyle = `rgba(0,0,0,${Math.min(1, trans < 30 ? trans / 24 : (60 - trans) / 24)})`; g.fillRect(0, 0, RW, RH); }   // 扉に入ったときの暗転
     if (epi && epi.grab) drawAotGrab();   // 頭をつかまれた：画面いっぱいにアオツノの顔
     if (epi && epi.fade > 0) { g.fillStyle = `rgba(0,0,0,${epi.fade})`; g.fillRect(0, 0, RW, RH); }   // たおれたあとの暗転
-    g.fillRect(RW / 2, RH / 2 - 5 * c, c, 3 * c); g.fillRect(RW / 2, RH / 2 + 3 * c, c, 3 * c);
+    if (!xhImg) { g.fillStyle = cine ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)"; g.fillRect(RW / 2, RH / 2 - 5 * c, c, 3 * c); g.fillRect(RW / 2, RH / 2 + 3 * c, c, 3 * c); }
     drawMap();
   }
   // 手に持っている武器（ハンドガン / マシンガン / ショットガン）とナイフ
@@ -4656,14 +4657,20 @@ function fps(root) {
   const HG = { fr: [], xh: [], left: 17, ok: false };
   for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { HG.fr[k] = { w: HG_META[k][0], h: HG_META[k][1], canvas: im }; if (--HG.left === 0) HG.ok = true; }; im.src = `hg/hg_${String(k).padStart(2, "0")}.webp`; }
   for (let k = 0; k < 3; k++) { const im = new Image(); im.onload = () => { if (--HG.left === 0) HG.ok = true; }; im.src = `hg/xh_${k}.webp`; HG.xh[k] = im.src; }
+  // マシンガン：もらったモーション画像（0〜6：腰だめで撃つ／7〜13：構えて撃つ。0と7が止まっているとき）
+  const MG_META = [[185,306,0,0,0.049,0],[179,312,0,0,0.05,0],[175,317,0,0,0.069,0],[161,312,0,0,0.05,0],[156,317,0,0,0.032,0],[160,312,0,0,0.05,0],[172,317,0,0,0.052,0],[179,259,0.553,0,0.553,0],[178,259,0.601,0,0.601,0],[181,259,0.547,0,0.547,0],[179,259,0.57,0,0.57,0],[169,259,0.568,0,0.568,0],[167,263,0.593,0,0.593,0],[170,259,0.512,0,0.512,0]];
+  const MG = { fr: [], xh: [], left: 19, ok: false, shot: 0 };
+  for (let k = 0; k < 14; k++) { const im = new Image(); im.onload = () => { MG.fr[k] = { w: MG_META[k][0], h: MG_META[k][1], canvas: im }; if (--MG.left === 0) MG.ok = true; }; im.src = `hg/mg_${String(k).padStart(2, "0")}.webp`; }
+  for (let k = 0; k < 5; k++) { const im = new Image(); im.onload = () => { if (--MG.left === 0) MG.ok = true; }; im.src = `hg/mxh_${k}.webp`; MG.xh[k] = im.src; }
+  const artGun = () => { const id = arms[cur] && arms[cur].id; return id === "pistol" && HG.ok ? "pistol" : id === "mg" && MG.ok ? "mg" : null; };
   let aimHold = false, aimTog = false, aimT = 0;   // aimHold：右クリック長押し（パソコン）／aimTog：構えボタン（スマホ）／aimT：0（腰だめ）〜13（構えた）
   const HG_LAST = 13, AIM_SPREAD = .045;   // 構えていないときのずれ（画面の幅に対する割合。近い敵には当たるくらい）
-  const aimCan = () => HG.ok && state === "play" && arms[cur] && arms[cur].id === "pistol" && reloadT === 0 && knifeT === 0 && !rocketOn() && !machineOn() && chr !== "spec";
+  const aimCan = () => !!artGun() && state === "play" && reloadT === 0 && knifeT === 0 && !rocketOn() && !machineOn() && chr !== "spec";
   const aiming = () => aimT >= HG_LAST - 2;
   function aimTick() {
     const want = (aimHold || aimTog) && aimCan() ? HG_LAST : 0;
     if (aimT < want) aimT = Math.min(want, aimT + 1); else if (aimT > want) aimT = Math.max(want, aimT - 1.4);
-    aimBtn.classList.toggle("on", aimTog); aimBtn.classList.toggle("off", !(arms[cur] && arms[cur].id === "pistol"));
+    aimBtn.classList.toggle("on", aimTog); aimBtn.classList.toggle("off", !artGun());
   }
   function drawHG(m, bobY, rl) {
     const k = Math.max(0, Math.min(HG_LAST, Math.round(aimT))), a = HG.fr[k], M = HG_META[k], t = k / HG_LAST;
@@ -4680,14 +4687,31 @@ function fps(root) {
       g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore();
     }
   }
+  function drawMG(m, bobY, rl) {
+    const t = aimT / HG_LAST, fi = flash > 0 ? 1 + MG.shot % 6 : 0;
+    const fire = flash > 0 ? (Math.random() - .5) * RW * .006 : 0;
+    const flashAt = (mx, my, r) => { g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(mx, my, 0, mx, my, r); gr.addColorStop(0, "rgba(255,250,220,1)"); gr.addColorStop(.35, "rgba(255,190,60,.9)"); gr.addColorStop(1, "rgba(255,110,0,0)"); g.fillStyle = gr; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.restore(); };
+    if (t < 1) {   // 腰だめ：右下に大きく（右と下の切れ目は画面の外）
+      const M = MG_META[fi], H = RH * .8, W = H * M[0] / M[1];
+      const left = RW + 2 - W + t * RW * .12 + fire, top = RH + 2 - H + recoil * RW / 360 + bobY + rl * RH * .35 + t * RH * .45;
+      g.globalAlpha = 1 - t; blitArt(MG.fr[fi], left + W / 2, top + H / 2, W, -recoil * .01, false, m); g.globalAlpha = 1;
+      if (flash > 0 && t < .5) flashAt(left + M[4] * W, top + M[5] * H, RW * .05);
+    }
+    if (t > 0) {   // 構え：照星を照準のすぐ下へ（左右のはしはぼかしてある）
+      const M = MG_META[7 + fi], H = RH * .47 + 2, W = H * M[0] / M[1];
+      const left = RW / 2 - .564 * W + fire, top = RH + 2 - H + recoil * RW / 520 + bobY * .3 + rl * RH * .35 + (1 - t) * RH * .4;
+      g.globalAlpha = t; blitArt(MG.fr[7 + fi], left + W / 2, top + H / 2, W, 0, false, m); g.globalAlpha = 1;
+      if (flash > 0 && t > .5) flashAt(left + M[4] * W, top - RH * .015, RW * .03);
+    }
+  }
   // 照準：腰だめは広い十字、構えると点つき、構えて敵に重なると赤
   let xhKey = -1, xhOnFoe = false;
   function xhUpdate() {
-    const on = HG.ok && arms[cur] && arms[cur].id === "pistol" && (state === "play" || state === "pause") && chr !== "spec";
+    const gun = artGun(), on = gun && (state === "play" || state === "pause") && chr !== "spec";
     root.classList.toggle("hg-xh", !!on); if (!on) return;
     if (frame % 3 === 0) { const px = RW / 2, py = RH / 2; xhOnFoe = aim().some(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot); }
-    const key = aiming() ? (xhOnFoe ? 2 : 1) : 0;
-    if (key !== xhKey) { xhKey = key; xhEl.src = HG.xh[key]; xhEl.classList.toggle("ads", key > 0); }
+    const ads = aiming(), src = gun === "mg" ? MG.xh[ads ? (xhOnFoe ? 4 : 3) : (xhOnFoe ? 2 : 0)] : HG.xh[ads ? (xhOnFoe ? 2 : 1) : 0];
+    if (src !== xhKey) { xhKey = src; xhEl.src = src; xhEl.classList.toggle("ads", ads); }
     xhEl.style.setProperty("--sp", (1 + (1 - aimT / HG_LAST) * .5).toFixed(2));
   }
   function drawGunArt() {
@@ -4708,6 +4732,7 @@ function fps(root) {
       return true;
     }
     const rl = reloadT > 0 ? Math.sin((1 - reloadT / W.reload) * Math.PI) : 0;
+    if (id === "mg" && MG.ok) { drawMG(m, bobY, rl); return true; }   // マシンガン：もらったモーション画像（腰だめ⇔構え）
     if (id === "pistol" && HG.ok) {   // ハンドガン：もらったモーション画像（腰だめ⇔構え）
       drawHG(m, bobY, rl);
       if (knifeT > 0 && ART["ナイフ"]) { const p = 1 - knifeT / 18; blitArt(ART["ナイフ"], RW * (.8 - p * .45), RH * (.62 - Math.sin(p * Math.PI) * .08), RW * .26, -.9 + p * 1.4, true, m); }
@@ -5043,7 +5068,8 @@ function fps(root) {
       cool = burstLeft > 0 ? 5 : W.cool + 6;
     }
     if (W.spread) SE("sg", () => { noise(.32, .5, 1200); beep(60, .18, "square", .06); });   // ショットガン
-    else if (a.id === "mg") SE("mg", () => { noise(.08, .3, 2600); beep(120, .04, "square", .04); });   // マシンガン
+    if (a.id === "mg") MG.shot++;
+    if (W.spread) {} else if (a.id === "mg") SE("mg", () => { noise(.08, .3, 2600); beep(120, .04, "square", .04); });   // マシンガン
     else if (!(a.id === "pistol" && sfx("pistol"))) { noise(.18, .35, 1800); beep(90, .1, "square", .05); }   // ハンドガンは、もらった銃声
     const list = aim();
     if (W.spread) {
@@ -5059,7 +5085,7 @@ function fps(root) {
     } else {
       // ハンドガン：構えていないと、照準から少しずれて飛ぶ（構えるほどまっすぐ）
       let px = RW / 2, py = RH / 2;
-      if (a.id === "pistol" && HG.ok && chr !== "spec") { const r = RW * AIM_SPREAD * (1 - aimT / HG_LAST) * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2; px += Math.cos(th) * r; py += Math.sin(th) * r; }
+      if ((a.id === "pistol" && HG.ok || a.id === "mg" && MG.ok) && chr !== "spec") { const r = RW * (a.id === "mg" ? .07 * (1 - aimT / HG_LAST) + .008 : AIM_SPREAD * (1 - aimT / HG_LAST)) * Math.sqrt(Math.random()), th = Math.random() * Math.PI * 2; px += Math.cos(th) * r; py += Math.sin(th) * r; }
       const pxi = Math.max(0, Math.min(RW - 1, px | 0));
       const best = list.filter(o => o.vis && Math.abs(o.cx - px) < o.w * o.e.hitW && o.top <= py && py <= o.bot && (o.e.giant ? py < wtop[pxi] : o.tY < zbuf[pxi]) && (!newOn() || !GUN_RNG[a.id] || o.tY < GUN_RNG[a.id])).sort((p, q) => p.tY - q.tY)[0];   // テスト用：射程より遠い敵には当たらない
       if (best) hitWith(best, W.dmg * (a.id === "mg" && hunterLv() >= 2 ? (newOn() ? 1.5 : 2) : 1) * (newOn() && a.id === "pistol" && hunterLv() >= 1 ? .6 : 1), py);   // 強化マシンガンは威力2倍（テスト用は1.5倍）／テスト用：3連射のハンドガンは1発0.6
@@ -8109,8 +8135,8 @@ function fps(root) {
     if (!coarse && document.pointerLockElement !== cv) { lockOn(); return; }
     if (gz) { firing = true; wantShot = true; return; }   // 巨大ゾンビから逃げているあいだは、どのボタンもダッシュ（ガトリングでは撃つ）
     if (e.button === 2 && chr === "tokko") { if (machineOn()) guarding = true; else useHealer(); return; }   // 右クリック：ふだんはタックルヒーラー   // 特攻隊：ラスボス戦は右クリック長押しでガード
-    if (e.button === 2 && chr === "hunter") { if (arms[cur].id === "pistol" && HG.ok) aimHold = true; return; }   // ハンター：右クリック長押しで構える（ナイフはなし）
-    if (e.button === 2 && chr === "demo" && arms[cur].id === "pistol" && HG.ok) { aimHold = true; return; }
+    if (e.button === 2 && chr === "hunter") { if (artGun()) aimHold = true; return; }   // ハンター：右クリック長押しで構える（ナイフはなし）
+    if (e.button === 2 && chr === "demo" && artGun()) { aimHold = true; return; }
     if (e.button === 2) { if (chr === "brute") { if (canThrow()) throwWeapon(); else { firing = true; wantShot = true; } } else knife(); return; }   // 右クリック：ハンターはナイフ、ガンテツはこうげき、エンジニアはタレットを置く
     if (e.button === 0) { firing = true; wantShot = true; }
   });

@@ -237,6 +237,10 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 .fps-xh.ads{width:46px;height:46px;margin:-23px 0 0 -23px}
 #fps.hg-xh .fps-xh{display:block}
 #fps.hg-xh .fps-dot{display:none}
+#fps.rc-view .fps-dot,#fps.rc-view .fps-xh{display:none!important}   /* ラジコンの目線は照準なし */
+/* ラジコンの目線：のこり秒数と矢印（画面に直接かいている）以外は何も出さない。スマホの移動スティックだけ残す */
+#fps.rc-view .fps-map,#fps.rc-view .dot-hud,#fps.rc-view .fps-hs,#fps.rc-view .fps-boss,#fps.rc-view .fps-banner,#fps.rc-view .fps-ammo,#fps.rc-view .fps-shield,
+#fps.rc-view .fps-fire,#fps.rc-view .fps-knife,#fps.rc-view .fps-rl,#fps.rc-view .fps-aim,#fps.rc-view .fps-orbbtn,#fps.rc-view .fps-throw,#fps.rc-view .fps-hat,#fps.rc-view .fps-pause,#fps.rc-view .fps-recenter{visibility:hidden!important}
 #fps.fcine .fps-xh{visibility:hidden}
 /* スマホ：構えボタン（ハンターだけ。うつボタンのすぐ上） */
 .fps-aim{position:absolute;z-index:6;display:none;border-radius:50%;border:3px solid #fff;color:#fff;font:15px "DotGothic16",monospace;padding:0;touch-action:none;background:rgba(60,60,70,.55);
@@ -4427,7 +4431,7 @@ function fps(root) {
       const h1 = RH * (.08 + .07 * hash(i1, 3, 71)) * (1 - Math.abs(f1 - i1 - .5) * 1.7), h2 = RH * (.11 + .1 * hash(i2, 5, 73)) * (1 - Math.abs(f2 - i2 - .5) * 1.9);
       treeFar[x] = Math.max(RH * .055, h1); treeNear[x] = Math.max(RH * .07, h2) * (camZ > 1 ? Math.max(.3, 1 - (camZ - 1) * .12) : 1);
     }
-    const nv = nvOn(); nvBoost = (nv ? .45 : 0) + (boss && boss.type === "shadow" && boss.e && boss.e.split ? .25 : 0) + (nk && (nk.phase === 2 || nk.p2cine) && !nk.end ? .25 : 0);   // スペックの暗視（明るく見える）・影ノ男が分身したあとは、真っ黒い分身が見えるように少し明るく
+    const nv = nvOn(), rcv = rcLow(); nvBoost = (nv || rcv ? .45 : 0) + (boss && boss.type === "shadow" && boss.e && boss.e.split ? .25 : 0) + (nk && (nk.phase === 2 || nk.p2cine) && !nk.end ? .25 : 0);   // スペックの暗視（明るく見える）・影ノ男が分身したあとは、真っ黒い分身が見えるように少し明るく
     // 床と天井（1行ずつ距離を計算して模様を貼る）
     for (let y = 0; y < RH; y++) {
       const floor = y > H2, p = floor ? y - H2 : H2 - y;
@@ -4605,7 +4609,7 @@ function fps(root) {
       for (let k = 0; k < 5; k++) { const x = ((frame * (.15 + k * .05) + k * 173) % (RW * 1.6)) - RW * .3, y = RH * (.35 + .12 * Math.sin(frame * .004 + k)), r = RW * (.25 + .07 * k), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(150,155,165,.16)"); gr.addColorStop(1, "rgba(150,155,165,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
       g.restore();
     }
-    for (const [bx, by, bw, f] of hpBars) { const x = (bx - bw / 2) | 0, y = Math.max(1, (by - 5) | 0), hh = Math.max(2, (RW / 320) | 0); g.fillStyle = "rgba(0,0,0,.7)"; g.fillRect(x - 1, y - 1, (bw | 0) + 2, hh + 2); g.fillStyle = f > .5 ? "#5fe36b" : f > .25 ? "#ffd23f" : "#ff4a4a"; g.fillRect(x, y, Math.max(1, (bw * f) | 0), hh); }
+    if (!rcLow()) for (const [bx, by, bw, f] of hpBars) { const x = (bx - bw / 2) | 0, y = Math.max(1, (by - 5) | 0), hh = Math.max(2, (RW / 320) | 0); g.fillStyle = "rgba(0,0,0,.7)"; g.fillRect(x - 1, y - 1, (bw | 0) + 2, hh + 2); g.fillStyle = f > .5 ? "#5fe36b" : f > .25 ? "#ffd23f" : "#ff4a4a"; g.fillRect(x, y, Math.max(1, (bw * f) | 0), hh); }
     if (gore.length) {
       gore = gore.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += .16 * RW / 480; b.vx *= .96; return --b.life > 0; });
       for (const b of gore) { g.fillStyle = b.gr === 2 ? `rgb(${Math.min(255, b.c * 1.5) | 0},${Math.min(255, b.c * 1.3) | 0},${b.c * .2 | 0})` : b.gr ? `rgb(${b.c * .35 | 0},${Math.min(255, b.c * 1.25) | 0},${b.c * .12 | 0})` : `rgb(${b.c},${b.c * .06 | 0},${b.c * .08 | 0})`; g.fillRect(b.x | 0, b.y | 0, b.s, b.s); }
@@ -4613,7 +4617,7 @@ function fps(root) {
     drawRedCircles(); drawKnifeStreaks(); drawNailFx(); drawTurretFx();
     if (epi && epi.aot && epi.aot.dashFx > 0) drawAotDash(epi.aot, H2, E, dx, dy, plx, ply, invDet);   // 突進斬りのスピード線
     if (chr === "spec" && !cineOn()) drawSpecWorld();   // ボスの演出中は魔法陣を出さない
-    if (nv) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(110,255,130)"; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = "rgba(40,255,90,.07)"; g.fillRect(0, 0, RW, RH); }   // 緑の暗視の視界
+    if (nv || rcv) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(110,255,130)"; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = "rgba(40,255,90,.07)"; g.fillRect(0, 0, RW, RH); }   // 緑の暗視の視界
     const cine = cineOn(); root.classList.toggle("fcine", cine);
     if (!(epi && epi.down) && !gz && (!cine || (bbC && bbC.gun) || (zC && zC.gun) || (zT && zT.gun))) drawGun();
     xhUpdate();
@@ -4623,7 +4627,8 @@ function fps(root) {
     if (chr === "tokko" || (chr === "brute" && dashT > 0)) drawTokkoFx();
     if (chr === "spec") drawSpecFx();
     // 照準（まんなかの点は別に重ねている）
-    const xhImg = root.classList.contains("hg-xh");   // 絵の照準を出しているときは、前の照準は描かない
+    root.classList.toggle("rc-view", rcv);
+    const xhImg = root.classList.contains("hg-xh") || rcv;   // 絵の照準を出しているときは、前の照準は描かない（ラジコンの目線は照準なし）
     g.fillStyle = cine || xhImg ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)";
     const c = Math.max(1, (RW / 160) | 0);
     g.fillRect(RW / 2 - 5 * c, RH / 2, 3 * c, c); g.fillRect(RW / 2 + 3 * c, RH / 2, 3 * c, c);
@@ -4632,6 +4637,7 @@ function fps(root) {
     if (epi && epi.grab) drawAotGrab();   // 頭をつかまれた：画面いっぱいにアオツノの顔
     if (epi && epi.fade > 0) { g.fillStyle = `rgba(0,0,0,${epi.fade})`; g.fillRect(0, 0, RW, RH); }   // たおれたあとの暗転
     if (!xhImg) { g.fillStyle = cine ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)"; g.fillRect(RW / 2, RH / 2 - 5 * c, c, 3 * c); g.fillRect(RW / 2, RH / 2 + 3 * c, c, 3 * c); }
+    if (rcv) drawRCArrows();   // ラジコン：敵のいる方向に白い矢印
     if (rc) drawRCStatic();   // ラジコンの切りかえ：砂嵐
     drawMap();
   }
@@ -4894,6 +4900,26 @@ function fps(root) {
     const H = RH * .55, W = H * CTL.naturalWidth / CTL.naturalHeight, y = RH + 2 - H + RH * .09 + bobY + (ctlUp / 12) * H * .6;   // 下はしの腕の切れ目は画面の外
     const m = bright || LM === 3 ? .92 : .5 * Math.max(.5, lightMul);
     blitArt({ w: CTL.naturalWidth, h: CTL.naturalHeight, canvas: CTL }, RW / 2, y + H / 2, W, 0, false, m);
+  }
+  // ラジコン：画面の外（かべのむこう）の敵がいる方向を、上下左右のはしに白い矢印で出す
+  // 前＝上／右＝右／うしろ＝下／左＝左。近い敵ほど大きく、はっきり
+  function drawRCArrows() {
+    const u = RW / 320, seen = new Set(aim().filter(o => o.vis && o.cx > 0 && o.cx < RW && o.tY < zbuf[Math.max(0, Math.min(RW - 1, o.cx | 0))] + .3).map(o => o.e));
+    const list = enemies.filter(e => !e.dead && !e.away && !e.nfHide && e.hp > 0 && !seen.has(e)).map(e => ({ e, d: Math.hypot(e.x - P.x, e.y - P.y), r: wrapA(Math.atan2(e.y - P.y, e.x - P.x) - P.a) })).filter(o => o.d < 22).sort((a, b) => a.d - b.d).slice(0, 10);
+    g.save();
+    for (const o of list) {
+      const k = Math.max(.35, 1 - o.d / 22), sz = (5 + 5 * k) * u, al = .45 + .5 * k, r = o.r, q = Math.PI / 4;
+      let x, y, rot;   // rot：矢印の向き（0＝上）
+      if (Math.abs(r) <= q) { x = RW / 2 + (r / q) * RW * .42; y = 10 * u; rot = 0; }                      // 前 → 上のはし
+      else if (Math.abs(r) >= 3 * q) { const b = wrapA(r + Math.PI); x = RW / 2 - (b / q) * RW * .42; y = RH - 22 * u; rot = Math.PI; }   // うしろ → 下のはし
+      else if (r > 0) { x = RW - 10 * u; y = RH / 2 + ((r - 2 * q) / q) * RH * .38; rot = Math.PI / 2; }      // 右 → 右のはし
+      else { x = 10 * u; y = RH / 2 + ((-r - 2 * q) / q) * RH * .38; rot = -Math.PI / 2; }                 // 左 → 左のはし
+      g.save(); g.translate(x, y); g.rotate(rot);
+      g.fillStyle = `rgba(255,255,255,${al})`; g.strokeStyle = `rgba(0,0,0,${al * .6})`; g.lineWidth = u;
+      g.beginPath(); g.moveTo(0, -sz); g.lineTo(sz * .8, sz * .35); g.lineTo(sz * .28, sz * .35); g.lineTo(sz * .28, sz); g.lineTo(-sz * .28, sz); g.lineTo(-sz * .28, sz * .35); g.lineTo(-sz * .8, sz * .35); g.closePath(); g.fill(); g.stroke();
+      g.restore();
+    }
+    g.restore();
   }
   let rcNoise = null;
   function drawRCStatic() {   // 砂嵐（切りかわる前後）

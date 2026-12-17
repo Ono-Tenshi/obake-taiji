@@ -166,7 +166,30 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps .life.infected .lbar b{background:linear-gradient(#9dffb0,#22c94a)}
 #fps .pick-box{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:96vw;max-height:94%;overflow-y:auto;padding:14px 12px;background:#14141f;border:3px solid #555;box-shadow:5px 5px 0 #000}
 #fps .pick-box h3{margin:0;font:400 20px "DotGothic16",monospace;color:#ffd23f;letter-spacing:.2em}
-#fps #fpickclose{margin:0;min-height:38px;padding:0 24px;font-size:15px;background:#555;color:#eee}
+#fps #fpickclose{margin:0;min-height:38px;padding:0 24px;font-size:15px;background:#ffd23f;color:#111}
+/* キャラを選ぶ画面：カードは絵だけ（文字は、選んでいるキャラをもう一回押すと出る「くわしく」に） */
+#fps .chr-pick .pick-box{position:relative;overflow-x:hidden}
+#fps .dot-over .chr-pick .chr > :not(.pic){display:none}
+#fps .dot-over .chr-pick .chr-sel{flex-wrap:nowrap;gap:clamp(6px,1.4vw,12px)}
+#fps .dot-over .chr-pick .chr{width:min(200px,17vw);padding:clamp(3px,.6vw,6px);gap:0}
+#fps .dot-over .chr-pick .chr .pic{height:clamp(110px,46vh,300px)}
+#fps .dot-over .chr-pick .chr.locked{justify-content:center;align-items:center;min-height:clamp(110px,46vh,300px)}
+#fps .chr-pick .chr.locked::before{content:"？";font-size:clamp(40px,9vh,72px);color:#666}
+#fps .pick-hint{margin:0;font-size:13px;color:#aaa}
+/* くわしく：左からスッと出てくる */
+#fps .chr-detail{position:absolute;inset:0;z-index:2;display:flex;gap:14px;padding:14px;background:#14141f;transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,.8,.25,1);overflow-y:auto;visibility:hidden}
+#fps .chr-detail.on{transform:none;visibility:visible}
+#fps .chr-detail .cd-pic{flex:0 0 38%;background:linear-gradient(#2b2822,#0c0b09);border:2px solid #7a6620;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#666;font-size:60px}
+#fps .chr-detail .cd-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 6%}
+#fps .chr-detail .cd-txt{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0;text-align:left}
+#fps .chr-detail #fcdtxt{display:flex;flex-direction:column;gap:6px}
+#fps .chr-detail .cd-txt b{font-weight:400;font-size:24px;color:#ffd23f}
+#fps .chr-detail .cd-txt .cd-hp{color:#ff6b7a;font-size:15px}
+#fps .chr-detail .cd-txt h4{margin:6px 0 0;font-weight:400;font-size:15px;color:#7fe0ff}
+#fps .chr-detail .cd-txt p{margin:0;font-size:13px;line-height:1.7;color:#ddd}
+#fps .chr-detail .cd-back{align-self:flex-start;margin:auto 0 0;min-height:36px;padding:0 20px;font-size:15px;background:#555;color:#eee}
+@media (prefers-reduced-motion:reduce){#fps .chr-detail{transition:none}}
+@media (max-height:520px){#fps .chr-detail{padding:10px;gap:10px}#fps .chr-detail .cd-txt b{font-size:19px}#fps .chr-detail .cd-txt p{font-size:12px;line-height:1.55}}
 @media (pointer:coarse) and (max-height:520px){
   #fps .chr-now .cn-pic{height:150px}
   #fps .chr-now #fcntxt > b{font-size:20px}
@@ -668,7 +691,10 @@ function fps(root) {
         <button type="button" class="chr locked" data-chr="spec" role="radio"><b>？？？</b><span>ロック中</span><small>ハンターで光のシールドを1プレイで10回使うと解放</small></button>
         <button type="button" class="chr" data-chr="demo" role="radio" hidden><b>デモンストレーション君</b><span>体力 ♥999（無敵）</span><small>テスト用：全部の武器が使える・弾は無限・攻撃5倍。音のチェック用</small></button>
       </div>
-        <button type="button" id="fpickclose">とじる</button></div></div>
+        <p class="pick-hint">えらんでいるキャラをもう一回押すと、くわしく見られます</p>
+        <button type="button" id="fpickclose">これにする</button>
+        <div class="chr-detail" id="fchrdet" aria-hidden="true"><div class="cd-pic" id="fcdpic"></div><div class="cd-txt"><div id="fcdtxt"></div><button type="button" class="cd-back" id="fcdback">◀ もどる</button></div></div>
+      </div></div>
       <p class="fs-hint" id="fshint" hidden>URLバーなしの全画面で遊ぶには：共有ボタン →「ホーム画面に追加」→ ホーム画面のアイコンから開いてね</p>
       <button type="button" id="fcont" hidden>つづきから</button>
       <p class="demo-tag">デモ版1.3ver</p>
@@ -902,15 +928,31 @@ function fps(root) {
   }
   root.querySelectorAll(".chr").forEach(b => b.addEventListener("click", () => {
     if (state === "pause") return;   // ゲームの途中ではかえられない
-    if (isLocked(b.dataset.chr)) { beep(150, .1, "square", .05); return; }   // ロック中
+    if (isLocked(b.dataset.chr)) { beep(150, .1, "square", .05); openDet(b.dataset.chr); return; }   // ロック中：解放の条件を見せる
+    if (b.dataset.chr === chr) { openDet(chr); return; }   // えらんでいるキャラをもう一回押すと、くわしく
     chr = b.dataset.chr; try { localStorage.setItem("asobi-fps-chr", chr); } catch (e) {}
     applyChr(); beep(chr === "brute" ? 220 : chr === "eng" ? 440 : 660, .06, "square", .05);
-    closePick();   // えらんだら、スタート画面にもどる
   }));
+  // くわしく（武器・操作方法）：左からスッと出てくる
+  const detEl = $("#fchrdet", root);
+  function openDet(k) {
+    const card = root.querySelector(`.chr[data-chr="${k}"]`); if (!card) return;
+    const im = card.querySelector("img"), pic = $("#fcdpic", root);
+    pic.replaceChildren(); if (im) { const i2 = im.cloneNode(); i2.className = ""; pic.append(i2); } else pic.textContent = "？";
+    const nm = card.querySelector("b"), hp = card.querySelector("span"), ds = card.querySelector("small"), CC = CHARS[k];
+    const sp = matchMedia("(pointer:coarse)").matches, locked = card.classList.contains("locked");
+    $("#fcdtxt", root).innerHTML = `<b>${nm ? nm.innerHTML : ""}</b><span class="cd-hp">${hp ? hp.innerHTML : ""}</span>`
+      + `<h4>${locked ? "解放の条件" : "武器・とくちょう"}</h4><p>${ds ? ds.innerHTML : ""}</p>`
+      + (!locked && nsOn && CHR_STORY[k] ? `<h4>ストーリー</h4><p>${CHR_STORY[k]}</p>` : "")
+      + (!locked && CC ? `<h4>操作方法（${sp ? "スマホ" : "パソコン"}）</h4><p>${sp ? CC.sp : CC.pc}</p>` : "");
+    detEl.classList.add("on"); detEl.setAttribute("aria-hidden", "false"); detEl.scrollTop = 0; $("#fcdback", root).focus();
+  }
+  function closeDet() { detEl.classList.remove("on"); detEl.setAttribute("aria-hidden", "true"); }
+  $("#fcdback", root).addEventListener("click", closeDet);
   // キャラ選択の画面（スタート画面の大きいキャラを押すと開く）
   const pickEl = $("#fpick", root);
   const openPick = () => { if (state === "pause") return; pickEl.hidden = false; const on = root.querySelector(".chr.on"); if (on) setTimeout(() => on.scrollIntoView({ block: "nearest" }), 0); };
-  function closePick() { pickEl.hidden = true; }
+  function closePick() { closeDet(); pickEl.hidden = true; }
   $("#fchrnow", root).addEventListener("click", openPick);
   $("#fpickclose", root).addEventListener("click", closePick);
   pickEl.addEventListener("click", e => { if (e.target === pickEl) closePick(); });
@@ -7974,8 +8016,8 @@ function fps(root) {
       const order = Object.keys(CHARS).filter(c => !isLocked(c) && (c !== "demo" || testOK) && !(demoOn && (c === "tokko" || c === "spec"))); let i = order.indexOf(chr);
       if (k === "arrowright" || k === "arrowdown") i = (i + 1) % order.length;
       else if (k === "arrowleft" || k === "arrowup") i = (i - 1 + order.length) % order.length;
-      else if (k === "enter") { e.preventDefault(); if (!pickEl.hidden) closePick(); else goBtn.click(); return; }
-      else if (k === "escape" && !pickEl.hidden) { e.preventDefault(); closePick(); return; }
+      else if (k === "enter") { e.preventDefault(); if (!pickEl.hidden) { if (detEl.classList.contains("on")) closeDet(); else closePick(); } else goBtn.click(); return; }
+      else if (k === "escape" && !pickEl.hidden) { e.preventDefault(); if (detEl.classList.contains("on")) closeDet(); else closePick(); return; }
       else i = -1;
       if (i >= 0) {
         e.preventDefault(); chr = order[i]; try { localStorage.setItem("asobi-fps-chr", chr); } catch (er) {}

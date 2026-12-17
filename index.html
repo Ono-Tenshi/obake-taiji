@@ -346,10 +346,10 @@ button{font:inherit;cursor:pointer;touch-action:manipulation}
 #fps.is-brute .fps-orbbtn{background:rgba(255,80,60,.55);font-size:13px}
 .fps-orbbtn.empty{opacity:.35}
 .fps-shield{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;
-  background:radial-gradient(ellipse 75% 70% at 50% 40%,transparent 58%,rgba(160,215,255,.18) 74%,rgba(200,235,255,.5) 100%)}
+  background:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 56%,rgba(160,215,255,.2) 72%,rgba(200,235,255,.55) 100%);box-shadow:inset 0 0 40px rgba(170,225,255,.45)}
 .fps-shield.on{opacity:1}
 .fps-shield.ending{animation:blink .4s steps(1) infinite}
-.fps-shield.hit{background:radial-gradient(ellipse 75% 70% at 50% 40%,transparent 45%,rgba(200,240,255,.45) 70%,rgba(255,255,255,.85) 100%)}
+.fps-shield.hit{background:radial-gradient(ellipse 72% 72% at 50% 50%,transparent 45%,rgba(200,240,255,.45) 70%,rgba(255,255,255,.85) 100%)}
 .fps-ammo .orbn span{margin:0 2px;opacity:.6}
 .fps-ammo .orbn span.sel{opacity:1;color:#7fd0ff;text-decoration:underline}
 #fps.is-eng .fps-knife,#fps.is-eng .fps-rl{display:none}
@@ -2909,7 +2909,7 @@ function fps(root) {
     twin: { name: "二連ガトリング", life: 1080, shots: 2 },   // 18秒
     heal: { name: "ヒーラー", life: 900, heal: true },        // 15秒
   };
-  const TUR_RANGE = 8, TUR_DMG = .45, TUR_COOL = 9, TUR_MAX = 4, HEAL_R = 3, HEAL_EVERY = 300, HEAL_MAX = 4, CRATES = 4, SHIELD_TIME = 900;
+  const TUR_RANGE = 8, TUR_DMG = .45, TUR_COOL = 9, TUR_MAX = 4, HEAL_R = 3, HEAL_EVERY = 300, HEAL_MAX = 4, CRATES = 4, SHIELD_TIME = 480, SHIELD_COST = 150;
   const DROP_RATE = .1;   // 敵が武器を落とす確率（10％）
   const PICK = {
     nkeye: null,   // ニクダンゴの目玉（あとで入れる）
@@ -5253,7 +5253,7 @@ function fps(root) {
       return true;
     });
   }
-  // ---- ハンター：シールド（15秒。背中側200度から来た敵をはじき返す） ----
+  // ---- ハンター：シールド（8秒。まわり360度のバリア。ふつうの敵ははじき返す／ボスや飛んでくる攻撃は防ぐたびに2.5秒へる） ----
   function activateShield() {
     if (gz) return;   // 巨大ゾンビから逃げているあいだは使えない
     if (!C().orb || state !== "play") return;
@@ -5263,12 +5263,6 @@ function fps(root) {
     if (chr === "hunter" && ++shieldUses >= 10) unlockChar("spec");   // ハンターで1プレイ10回 → スペック解放
     banner("シールド！"); [523, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .12, "triangle", .06), i * 70));
     ammoHud();
-  }
-  // 敵が背中側（前の160度より外）にいるか
-  function behind(e) {
-    let d = Math.atan2(e.y - P.y, e.x - P.x) - P.a;
-    d = Math.abs(wrapA(d));
-    return d > Math.PI * 80 / 180;
   }
   // ---- エンジニア：タレットと木箱 ----
   function placeTurret() {
@@ -6128,6 +6122,13 @@ function fps(root) {
     if (chr === "demo") { inv = 40; SE("hurt", () => beep(160, .25, "sawtooth", .07)); hurtEl.classList.add("on"); setTimeout(() => hurtEl.classList.remove("on"), 60); return; }   // 無敵（音と赤い光だけ）
     if (machineOn() && guarding) { inv = 40; banner("ガード！"); beep(900, .06, "square", .06); noise(.3, .2, 2500); shakeT = Math.max(shakeT, 10); return; }
     if (chr === "tokko" && healT > 0) { inv = 30; beep(700, .05, "triangle", .05); return; }   // タックルヒーラー中はバリアー
+    if (shieldT > 0) {   // ハンターのシールド：ボスや飛んでくる攻撃も防ぐ。そのかわり1回防ぐごとに残り時間が2.5秒へる
+      inv = 40; shieldT = Math.max(0, shieldT - SHIELD_COST);
+      shieldEl.classList.add("hit"); setTimeout(() => shieldEl.classList.remove("hit"), 140);
+      beep(1100, .07, "triangle", .07); noise(.15, .2, 3500); shakeT = Math.max(shakeT, 6);
+      if (shieldT === 0) { banner("シールドがこわれた"); beep(300, .25, "triangle", .05); }
+      ammoHud(); return;
+    }
     life -= nsOn ? (amt || 10) * DF().dmg : DF().dmg; inv = DF().inv; hud();
     hurtEl.classList.add("on"); setTimeout(() => hurtEl.classList.remove("on"), 60);
     SE("hurt", () => { beep(160, .25, "sawtooth", .07); setTimeout(() => beep(110, .3, "sawtooth", .07), 150); });   // 自分がダメージ
@@ -8027,8 +8028,8 @@ function fps(root) {
       else chase(e, e.spd);
       // ぶつかったらダメージ
       if (e.noTouch || e.wait > 0 || (nsOn && e.kneel)) continue;   // デモ版：影ノ男が膝をついているあいだは、さわってもダメージなし
-      if (!e.rise && d < hitDist(e) && !inv && state === "play" && !travelCool && shieldT > 0 && behind(e)) {
-        // シールド：背中側から来た敵をはじき返す
+      if (!e.rise && d < hitDist(e) && !inv && state === "play" && !travelCool && shieldT > 0) {
+        // シールド：どの向きから来た敵でもはじき返す
         moveBy(e, -vx / d * 1.4, -vy / d * 1.4); e.charge = 0; e.hit = 6;
         shieldEl.classList.add("hit"); setTimeout(() => shieldEl.classList.remove("hit"), 120);
         beep(1200, .06, "triangle", .06); noise(.1, .15, 4000);

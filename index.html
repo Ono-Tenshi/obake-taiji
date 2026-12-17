@@ -4732,6 +4732,7 @@ function fps(root) {
     blitArt(a, RW + 2 - W / 2, RH + 2 - H / 2, W, 0, false, m);
   }
   // ガンテツのネイルガン：もらったモーション画像（0〜6：腰だめ／7〜13：構えていく途中／14〜20：構えた）。照準・構えはハンドガンと同じ
+  const NG_LOW = .14;   // 腰だめの絵を下げる量（画面の高さの割合）
   const NG_META = [[270,332],[270,332],[270,332],[270,332],[270,332],[270,332],[270,332],[230,183],[230,183],[230,183],[230,183],[230,183],[230,183],[230,183],[158,158,.544],[163,158,.543],[165,162,.539],[165,162,.5],[154,163,.532],[159,162,.535],[158,163,.544]], NG_PX = .0025, NG_ADS_H = .5;   // [幅,高さ,(構えた絵：照門の横の位置)]
   const NG = { fr: [], xh: [], left: 24, ok: false };
   for (let k = 0; k < 21; k++) { const im = new Image(); im.onload = () => { NG.fr[k] = { w: NG_META[k][0], h: NG_META[k][1], canvas: im }; if (--NG.left === 0) NG.ok = true; }; im.src = `hg/ng_${String(k).padStart(2, "0")}.webp`; }
@@ -4739,7 +4740,7 @@ function fps(root) {
   const NAIL_BURN = 180, NAIL_BURN_DMG = .25;   // 強化：釘が刺さると3秒燃える（1/4秒ごとに少しずつダメージ）
   let nailFx = [];   // 釘が飛んでいく白い細い線
   function nailMuzzle() {   // 銃口の画面の位置（腰だめ → 構え）
-    const t = aimT / HG_LAST, s = RH * NG_PX, hx = RW + 2 - 270 * s + 30 * s, hy = RH + 2 - 332 * s + 22 * s, ax = RW / 2, ay = RH * .53;
+    const t = aimT / HG_LAST, s = RH * NG_PX, hx = RW + 2 - 270 * s + 30 * s, hy = RH + 2 - 332 * s + 22 * s + RH * NG_LOW, ax = RW / 2, ay = RH * .53;
     return [hx + (ax - hx) * t, hy + (ay - hy) * t];
   }
   function nailShot(px, py, best) {
@@ -4772,7 +4773,7 @@ function fps(root) {
     const t = aimT / HG_LAST, kick = recoil * RW / 420, drop = rl * RH * .35;
     const hipFr = k => {   // 腰だめ・構えていく途中：右下にぴったり
       const a = NG.fr[k], s = RH * NG_PX, W = a.w * s, H = a.h * s;
-      blitArt(a, RW + 2 - W / 2 + kick * .6, RH + 2 - H / 2 + kick + bobY + drop, W, -recoil * .01, false, m);
+      blitArt(a, RW + 2 - W / 2 + kick * .6, RH + 2 - H / 2 + kick + bobY + drop + RH * NG_LOW, W, -recoil * .01, false, m);
     };
     if (t <= .65) { hipFr(Math.round(t / .65 * 13)); return; }
     const f = (t - .65) / .35;
@@ -5219,7 +5220,7 @@ function fps(root) {
     if (fromBurst && a.id === "pistol" && hunterLv() >= 1) {}
     else if (W.spread && hunterLv() >= 3 && Math.random() < .5) luck("ラッキー！ 弾が減らなかった");
     else a.ammo--;
-    cool = W.spread && hunterLv() >= 3 ? Math.round(W.cool * .35) : W.cool; flash = 4; recoil = W.spread ? 12 : 7;   // 強化ショットガンはさらに速く。撃った瞬間の火花と反動
+    cool = W.spread && hunterLv() >= 3 ? Math.round(W.cool * .35) : W.cool; flash = a.id === "nail" ? 0 : 4; recoil = W.spread ? 12 : a.id === "nail" ? 4 : 7;   // ネイルガンは光らない・火花なし（反動も小さめ）   // 強化ショットガンはさらに速く。撃った瞬間の火花と反動
     if (a.id === "pistol" && hunterLv() >= 1) {   // 強化ハンドガン：3連射（つづけて2発が自動で出る）
       if (!fromBurst) burstLeft = 2;
       cool = burstLeft > 0 ? 5 : W.cool + 6;

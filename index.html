@@ -892,7 +892,7 @@ function fps(root) {
       pc: "<span class=\"kr\"><em>左クリック</em>射撃</span><span class=\"kr\"><em>右クリック</em>構える（長押し）</span><span class=\"kr\"><em>Rキー</em>リロード</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Cキー</em>シールド</span>",
       sp: "うつ・構え・R・盾のボタン　構えはもう一回押すともどる　弾数をタップで持ちかえ" },
     brute: { name: "ガンテツ", life: 8, cap: 15, base: "knife", drops: ["nail", "saw"], orb: false, fire: "こうげき",
-      pc: "<span class=\"kr\"><em>左クリック</em>攻撃</span><span class=\"kr\"><em>右クリック</em>構える（ネイルガン）</span><span class=\"kr\"><em>Rキー</em>リロード（ネイルガン）</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Xキー</em>必殺技</span><span class=\"kr\"><em>Gキー</em>武器を投げる（ボス戦）</span>",
+      pc: "<span class=\"kr\"><em>左クリック</em>攻撃</span><span class=\"kr\"><em>右クリック</em>構える（ネイルガン）</span><span class=\"kr\"><em>Rキー</em>リロード（ネイルガン）</span><span class=\"kr\"><em>Qキー</em>武器替え</span><span class=\"kr\"><em>Xキー</em>必殺技（鬼モード）</span><span class=\"kr\"><em>Gキー</em>武器を投げる（ボス戦）</span>",
       sp: "こうげき（チェンソー・ネイルガンは長押し）・必殺のボタン　ネイルガンは構えボタンとRも使える　武器表示をタップで持ちかえ" },
     eng: { name: "エンジニア", life: 5, cap: 12, base: "punch", drops: ["twin", "heal"], orb: false, eng: true, fire: "パンチ",
       pc: "<span class=\"kr\"><em>左クリック</em>パンチ</span><span class=\"kr\"><em>右クリック</em>タレット設置</span><span class=\"kr\"><em>Tキー</em>タレット設置</span><span class=\"kr\"><em>Qキー</em>タレット替え</span>",
@@ -3203,7 +3203,8 @@ function fps(root) {
   let maxLife = 3;   // 最大体力（ボスを倒すと30％でふえる）
   let orbs = [], orbCount = 0, sawT = 0, travelCool = 0, comingMsg = false;   // 光の球・チェンソー・階段まわり
   let camZ = 0, climb = null;   // 目の高さのずれ（階段の上り下りで上下する）と、上り下りの途中のようす
-  let special = 3, shakeT = 0;
+  let special = 3, shakeT = 0, oniT = 0;   // oniT：ガンテツの鬼モードののこり時間
+  const ONI_T = 600;   // 鬼モードは10秒
   let corpses = [], riseAt = 0;
   let shieldT = 0;
   let thrown = [], throwCool = 0;                        // ガンテツが投げた武器                                       // ハンターのシールドの残り時間
@@ -3230,7 +3231,7 @@ function fps(root) {
     for (const k in WEAPONS) { const W = WEAPONS[k]; if (W.dmg0 === undefined) W.dmg0 = W.dmg; W.dmg = nsOn && NSW[k] !== undefined ? NSW[k] : W.dmg0; }
     aimHold = false; aimTog = false; aimT = 0;
     enemies = []; score = 0; maxLife = lifeOf(); life = maxLife; wave = 0; inv = 0; frame = 0; cool = 0; flash = 0; recoil = 0; bob = 0; nextWaveAt = 0; firing = false; boss = null;
-    drops = []; orbs = []; orbCount = C().orb ? 1 : 0; sawT = 0; travelCool = 0; camZ = 0; climb = null; rc = null; special = 3; shakeT = 0; corpses = []; riseAt = 0;
+    drops = []; orbs = []; orbCount = C().orb ? 1 : 0; sawT = 0; travelCool = 0; camZ = 0; climb = null; rc = null; special = 3; shakeT = 0; oniT = 0; corpses = []; riseAt = 0;
     redCircles = []; circles = []; balls = []; meteors = []; timeStopT = 0; ballN = 0; tstopN = 0; swordT = 0; castT = 0; iceT = 0; iceCd = 0; warpChain = false; energy = EN_MAX; chargeT = -1; chargeLv = 0; enNext = 0; shieldUses = 0;
     dashT = 0; healT = 0; healN = 0; waveN = 0; waveFx = 0; guarding = false; punchT = 0; rushT = 0; rushing = false;
     shieldT = 0; thrown = []; throwCool = 0; turrets = []; crates = []; tInv = chr === "demo" ? { gat: 99, twin: 99, heal: 99 } : { gat: C().eng ? 3 : 0, twin: 0, heal: 0 }; tSel = "gat"; crateNext = 0;
@@ -4639,6 +4640,7 @@ function fps(root) {
     if (epi && epi.fade > 0) { g.fillStyle = `rgba(0,0,0,${epi.fade})`; g.fillRect(0, 0, RW, RH); }   // たおれたあとの暗転
     if (!xhImg) { g.fillStyle = cine ? "rgba(0,0,0,0)" : "rgba(255,255,255,.8)"; g.fillRect(RW / 2, RH / 2 - 5 * c, c, 3 * c); g.fillRect(RW / 2, RH / 2 + 3 * c, c, 3 * c); }
     if (rcv) drawRCArrows();   // ラジコン：敵のいる方向に白い矢印
+    drawOni();   // ガンテツの鬼モード
     if (rc) drawRCStatic();   // ラジコンの切りかえ：砂嵐
     drawMap();
   }
@@ -4849,6 +4851,7 @@ function fps(root) {
     noise(.7, .25, 6000); banner("ラジコン発進！"); ammoHud();
   }
   function endRC() { if (!rc) return; P.x = rc.sx; P.y = rc.sy; P.a = rc.sa; P.pv = rc.spv; }
+  function rcAbort() { if (!rc) return; if (rcLow()) endRC(); rc = null; root.classList.remove("rc-view"); ammoHud(); }
   function updateRC() {
     if (!rc) return;
     if (state !== "play" || curFl !== rc.fl) { if (rcLow()) endRC(); rc = null; return; }
@@ -5234,7 +5237,7 @@ function fps(root) {
       orbnEl.textContent = shieldT > 0 ? `シールド中 ${Math.ceil(shieldT / 60)}秒` : `シールド ×${orbCount}${coarse ? "" : "（C）"}`;
       orbBtn.textContent = "盾"; orbBtn.classList.toggle("empty", orbCount <= 0 && shieldT <= 0);
     } else {
-      orbnEl.textContent = `必殺 ×${special}${coarse ? "" : "（X）"}` + (boss ? (coarse ? "　ボス戦：投げられる" : "　ボス戦：G で投げる") : "");
+      orbnEl.textContent = `必殺 ×${special}${coarse ? "" : "（X）"}` + (oniT > 0 ? `　鬼モード ${Math.ceil(oniT / 60)}秒` : "") + (boss ? (coarse ? "　ボス戦：投げられる" : "　ボス戦：G で投げる") : "");
       orbBtn.textContent = "必殺"; orbBtn.classList.toggle("empty", special <= 0);
     }
     rltEl.style.visibility = reloadT > 0 ? "visible" : "hidden";
@@ -5366,6 +5369,7 @@ function fps(root) {
     if (e.type === "feye") { nkEyeHit(e, dmg * (chr === "demo" ? 5 : 1), silent); return; }   // 壁の目：ニクダンゴ本体にダメージ
     if (e.clone) { e.hit = 6; if (e.cp && !e.cp.dead && !shSplit && !shDeath) damage(e.cp, dmg * .5, silent); return; }   // 真っ黒い分身：本体に半分だけダメージ
     if (chr === "demo" && !e.proxy) dmg *= 5;   // デモンストレーション君は攻撃5倍
+    if (oniT > 0 && chr === "brute") dmg *= 2;   // ガンテツの鬼モード：攻撃力2倍
     if (e.nf) { nkHit(e, dmg, silent); return; }   // 新しいニクダンゴ
     if (e.type === "dog" && e.nfHide) { e.hit = 2; return; }   // 破裂したあとのアカンボウ本体（小さい赤ん坊を全部倒すと倒れる）
     if (e.type === "hand") {   // アオツノの手：手だけの体力がへる（本体の体力メーターは減らない）。0になると黒くなって25秒うごかない
@@ -5769,44 +5773,33 @@ function fps(root) {
       return ++o.t < o.life;
     });
   }
-  // ガンテツの必殺技（1ゲーム3回）：振った瞬間、館じゅうの敵が残り1体になる。ボスは体力の30％だけ削る
+  // ガンテツの必殺技（1ゲーム3回）：鬼モード（10秒）。攻撃力2倍・足が速くなる・受けるダメージ半分。体が赤く光る
   function specialMove() {
     if (gz) return;   // 巨大ゾンビから逃げているあいだは使えない
     if (chr === "tokko") { useWave(); return; }   // 特攻隊は X で赤い波動
     if (chr === "spec") { if (specFinal()) iceShower(); else fireBall(); return; }    // スペックは X で破壊球（ラスボス戦は氷の流星群）
     if (chr !== "brute" || state !== "play" || climb) return;
-    const alive = enemies.filter(e => !e.dead && e.hp > 0);
-    if (special <= 0 || (!boss && alive.length <= 1) || !alive.length) { beep(150, .1, "square", .05); banner(special <= 0 ? "必殺技はもう使えない" : "今は使えない"); return; }
-    special--; knifeT = 18; shakeT = 30; cool = 20;
+    if (special <= 0) { beep(150, .1, "square", .05); banner("必殺技はもう使えない"); return; }
+    if (oniT > 0) { beep(150, .1, "square", .05); banner("もう鬼モード中"); return; }
+    special--; oniT = ONI_T; shakeT = 30;
     flashEl.classList.add("on"); setTimeout(() => flashEl.classList.remove("on"), 90);
-    banner("必殺・鬼なぎ！", true);
+    banner("必殺・鬼モード！", true);
     noise(.7, .6, 400); beep(55, .6, "sawtooth", .09); [196, 262, 330, 523].forEach((f, i) => setTimeout(() => beep(f, .12, "square", .06), 120 + i * 70));
     if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
-    const quiet = e => { e.dead = 24; e.hp = 0; e.away = 0; };   // 分裂も落とし物もしない倒し方
-    if (boss && boss.type === "multi") {
-      // ボス2体：それぞれ最大体力の30％。おともは全部たおれる
-      boss.es.filter(o => !o.dead && o.hp > 0).forEach(o => { o.hp = Math.max(1, o.hp - Math.ceil(o.maxhp * .3)); o.hit = 10; });
-      alive.filter(e => !boss.es.includes(e)).forEach(e => { e.away = 0; e.hp = 0; kill(e); });
-    } else if (boss && boss.e && !boss.e.dead) {
-      // ボス：最大体力の30％だけ（ヨミノキは10％）。おともは全部たおれる
-      const b = boss.e, rate = b.type === "tree" || b.type === "demon" ? .1 : .3;   // 30面のヨミノキだけは10％
-      if (b.type === "aot") { b.hit = 4; bossMsg("攻撃が効いていない…", true); }   // 人型アオツノには効かない
-      else if (!b.invul) { b.hp = Math.max(1, b.hp - Math.ceil(b.maxhp * rate)); b.hit = 10; }
-      alive.filter(e => e !== b && !e.proxy).forEach(e => { e.away = 0; e.hp = 0; kill(e); });
-    } else if (boss && boss.type === "zombie") {
-      // 分裂ゾンビ：残りの合計体力の30％ぶんを、小さいゾンビからまとめて消す（1体は必ず残る）
-      const m = 1 + Math.floor((wave - 1) / 20) * .6, val = e => bzLeft(e, m);
-      const zs = alive.filter(e => e.type === "zombie").sort((a, b) => b.gen - a.gen || val(a) - val(b));
-      let goal = zs.reduce((t, e) => t + val(e), 0) * .3, cut = 0;
-      for (let i = 0; i < zs.length - 1 && cut < goal; i++) { cut += val(zs[i]); score += TYPES.zombie.score; quiet(zs[i]); }
-      if (cut < goal && zs.length) { const z = zs[zs.length - 1]; z.hp = Math.max(1, z.hp - Math.ceil(goal - cut)); z.hit = 10; }
-      alive.filter(e => e.type !== "zombie").forEach(quiet);
-    } else {
-      // ふつうの面：いちばん遠い1体だけ残して、ほかは全部たおれる
-      const far = alive.reduce((a, e) => Math.hypot(e.x - P.x, e.y - P.y) > Math.hypot(a.x - P.x, a.y - P.y) ? e : a);
-      alive.filter(e => e !== far).forEach(e => { e.away = 0; e.hp = 0; kill(e); });
-    }
-    hud(); bossHud(); ammoHud();
+    hud(); ammoHud();
+  }
+  function oniTick() {   // 鬼モードの時間
+    if (!(oniT > 0)) return;
+    oniT--;
+    if (oniT > 0 && oniT <= 120 && oniT % 30 === 0) beep(440, .05, "square", .04);   // のこり2秒：ピッ、ピッ
+    if (oniT === 0) { beep(180, .3, "sawtooth", .05); ammoHud(); }
+    if (oniT % 60 === 0) ammoHud();
+  }
+  function drawOni() {   // 鬼モード：画面のまわりが赤く光る（のこり2秒は点滅）
+    if (!(oniT > 0) || (oniT <= 120 && Math.floor(oniT / 8) % 2)) return;
+    const k = .55 + .2 * Math.sin(frame * .2), gr = g.createRadialGradient(RW / 2, RH / 2, RH * .3, RW / 2, RH / 2, RW * .62);
+    gr.addColorStop(0, "rgba(255,0,0,0)"); gr.addColorStop(1, `rgba(220,20,20,${k})`);
+    g.save(); g.fillStyle = gr; g.fillRect(0, 0, RW, RH); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(255,205,200)"; g.fillRect(0, 0, RW, RH); g.restore();
   }
   // 持ちかえ：ハンドガン → ストックしている武器 → … → ハンドガン の順にまわる
   const armOrder = () => ["pistol", ...Object.keys(arms.bag)];
@@ -6500,7 +6493,7 @@ function fps(root) {
       if (shieldT === 0) { banner("シールドがこわれた"); beep(300, .25, "triangle", .05); }
       ammoHud(); return;
     }
-    life -= nsOn ? (amt || 10) * DF().dmg : DF().dmg; inv = DF().inv; hud();
+    life -= (nsOn ? (amt || 10) * DF().dmg : DF().dmg) * (oniT > 0 ? .5 : 1); inv = DF().inv; hud();   // 鬼モードは受けるダメージ半分
     hurtEl.classList.add("on"); setTimeout(() => hurtEl.classList.remove("on"), 60);
     SE("hurt", () => { beep(160, .25, "sawtooth", .07); setTimeout(() => beep(110, .3, "sawtooth", .07), 150); });   // 自分がダメージ
     if (navigator.vibrate) navigator.vibrate(150);
@@ -8122,6 +8115,7 @@ function fps(root) {
     if (frame % 15 === 1) buildFlow();
     if (cool) cool--; if (flash) flash--; if (recoil) recoil = Math.max(0, recoil - 1); if (inv) inv--;
     P.a = wrapA(P.a);   // 向きの数字が大きくなりすぎないように
+    if (rc && (cineOn() || epi)) rcAbort();   // ボスを倒した演出などが始まったら、ラジコンはすぐやめて、プレイヤーの目線にもどす
     if (epi) { epiTick(); if (!epi || epi.cine) return; }   // 演出中は、ほかのことは止まる
     if (shIntro) { shIntroTick(); return; }   // 影ノ男が走りぬける演出のあいだは動けない
     if (shSplit) { shSplitTick(); return; }   // 影ノ男が分身する演出のあいだも動けない
@@ -8183,7 +8177,7 @@ function fps(root) {
     const len = Math.hypot(f, s);
     if (len > 1) { f /= len; s /= len; }
     if (len > .05) {
-      const sp = runRush ? RUSH_SP : .068 * (stage === "final" ? 1.25 : 1) * (nsOn ? 1.2 : 1) * (aimT > 6 ? .6 : 1) * (rcDrive() ? 1.35 : 1), dx = Math.cos(P.a), dy = Math.sin(P.a);   // ラスボス戦は歩く速さ1.25倍・テスト用は1.2倍
+      const sp = runRush ? RUSH_SP : .068 * (stage === "final" ? 1.25 : 1) * (nsOn ? 1.2 : 1) * (aimT > 6 ? .6 : 1) * (rcDrive() ? 1.35 : 1) * (oniT > 0 ? 1.3 : 1), dx = Math.cos(P.a), dy = Math.sin(P.a);   // ラスボス戦は歩く速さ1.25倍・テスト用は1.2倍
       moveBy(P, (dx * f - dy * s) * sp, (dy * f + dx * s) * sp);
       bob += .22 * Math.min(1, len);
     }
@@ -8197,7 +8191,7 @@ function fps(root) {
     if (throwCool) throwCool--;
     if (kThrow) { if (state !== "play" || !arms[cur] || arms[cur].id !== "knife") kThrow = 0; else if (++kThrow > KT_LEN) { kThrow = 0; kBack = 10; launchThrow(arms[cur], THROW.knife); } }
     if (kBack) kBack--;
-    updateRC();
+    updateRC(); oniTick();
     if (nailFx.length) nailFx = nailFx.filter(f => ++f.t < f.life);
     if (gravCuts.length) gravCuts = gravCuts.filter(c => ++c.t < 8 && !c.e.dead);
     updateBurn();

@@ -4560,7 +4560,8 @@ function fps(root) {
     const hpBars = [];
     for (const { e, tX, tY } of list) {
       const spr = e.drop ? e.spr : spriteOf(e), scale = e.dead ? (e.mist ? 1 : e.dead / 24) : e.rise && !bzNew(e) && !(e.type === "snake" && e.emerge) ? 1 - e.rise / 40 : 1;   // 起き上がり中は下からのびる
-      const h = proj * e.size * .75 / tY * scale, w = h * spr.w / spr.h;
+      const spin = e.grav ? Math.cos(e.grav.ang) : 1;   // 重力反転で回っている敵：幅をちぢめて、うら返す
+      const h = proj * e.size * .75 / tY * scale, w = h * spr.w / spr.h * Math.max(.06, Math.abs(spin));
       const floorY = H2 + proj * E / tY;
       const lift = e.z !== undefined ? proj * (e.z - .1 - (e.type === "snake" && snkNew() ? .06 : 0)) / tY : e.still ? 0 : e.drop ? (proj * .05 / tY) * (1 + Math.sin(frame * .1 + e.ph)) : e.float ? (proj * .14 / tY) * (1 + Math.sin(frame * .06 + e.ph)) * .5 : 0;
       const shake = e.type === "flesh" ? Math.sin(frame * .5) * w * .02 : 0;
@@ -4579,7 +4580,7 @@ function fps(root) {
         // かべより奥は見えない。最後のボスだけは、かべ（屋根）より上の部分が見える
         const hid = tY >= zbuf[x]; if (hid && !e.giant && !e.tall && !(nv && !e.drop)) continue;   // 暗視中は、かべのむこうの敵も見える（tall＝とても大きい大蛇：かべより上は見える）
         const yEnd = hid && (e.giant || e.tall) ? Math.min(y1, wtop[x] | 0) : y1;
-        let gx = ((x - left) / w * spr.w) | 0; if (e.flip) gx = spr.w - 1 - gx;
+        let gx = ((x - left) / w * spr.w) | 0; if (!e.flip !== !(spin < 0)) gx = spr.w - 1 - gx;
         for (let y = y0; y < yEnd; y++) {
           let gy = ((y - topE) / h * spr.h) | 0, gxx = gx; if (e.vflip) gy = spr.h - 1 - gy;
           if (e.fade && hash(gx, gy, 91) < e.fade) continue;   // ナースが消える／あらわれる
@@ -4940,15 +4941,15 @@ function fps(root) {
   const GRAV_R0 = 3, GRAV_UP = 1.25, GRAV_DMG = 4, GRAV_CUT = .2, GRAV_CUT_EVERY = 7;   // 強化（WAVE 21〜）：範囲が広くなり、浮いている敵が赤と白の線で切られつづける
   const gravR = () => engLv() >= 3 ? 4.6 : GRAV_R0;
   let gravCuts = [], gravCutSnd = -99;   // 切る線：{ e, a（角度）, t, red }
-  const GRAV_NG = new Set(["snake", "snakeb", "snakes", "doctor", "labtank", "labbot", "demon", "aot", "hand", "shadow", "eye", "tent"]);
-  const gravOk = e => !e.dead && !e.away && !e.rise && !e.down && e.hp > 0 && !isBoss(e) && !e.giant && !e.proxy && !e.tall && !e.nfHide && !GRAV_NG.has(e.type);
+  const GRAV_NG = new Set(["snake", "snakeb", "snakes", "labtank", "labbot", "aot", "hand", "eye", "tent"]);   // 体がいくつにも分かれているもの・巨人などは浮かない
+  const gravOk = e => !e.dead && !e.away && !e.rise && !e.down && e.hp > 0 && !e.giant && !e.proxy && !e.nfHide && !GRAV_NG.has(e.type);
   function gravTick(e) {
     const G = e.grav; G.t++;
     if (!G.fall) {
       const top = G.base + GRAV_UP + Math.sin(G.t * .07 + G.ph) * .08;
       e.z += (top - e.z) * .06;                      // ゆっくり浮き上がる
-      e.x += (G.cx - e.x) * .004; e.y += (G.cy - e.y) * .004;   // 少しずつまんなかへ寄る
-      e.fa = (e.fa || 0) + G.sp;                     // くるくる回る
+      e.x = G.x; e.y = G.y;                         // その場から動けない
+      G.ang += G.sp;                                 // くるくる回る（絵の幅を変えて、うら返しながら回って見せる）
       if (engLv() >= 3 && G.t > 20 && G.t % GRAV_CUT_EVERY === 0) {   // 強化：いろんな方向から切られる
         damage(e, GRAV_CUT, true); e.hit = 3; if (isBoss(e)) bossHud();
         gravCuts.push({ e, a: Math.random() * Math.PI, t: 0, red: Math.random() < .5, off: (Math.random() - .5) * .5 });
@@ -4958,12 +4959,13 @@ function fps(root) {
       if (G.src.life <= 0 || !turrets.includes(G.src)) { G.fall = true; G.vz = 0; }   // 時間切れ：落ちる
       return;
     }
+    e.x = G.x; e.y = G.y; G.ang += G.sp * Math.max(.2, 1 + G.vz * 20);   // 落ちるあいだも、その場で回る（だんだんゆっくり）
     G.vz -= .014; e.z += G.vz;
     if (e.z <= G.base) {   // 地面にたたきつけられる
       if (G.z0 === undefined) delete e.z; else e.z = G.z0;
       e.grav = null;
       const dmg = GRAV_DMG;
-      damage(e, dmg, true); e.hit = 6;
+      damage(e, dmg, true); e.hit = 6; if (isBoss(e)) bossHud();
       if (Math.hypot(e.x - P.x, e.y - P.y) < 9) { shakeT = Math.max(shakeT, 5); noise(.3, .3, 500); beep(60, .15, "sine", .06); }
     }
   }
@@ -5694,7 +5696,7 @@ function fps(root) {
         if (state !== "play") return true;
         for (const e of enemies) {
           if (e.grav || !gravOk(e) || Math.hypot(e.x - t.x, e.y - t.y) > gravR() + (e.hitW || .3)) continue;
-          e.grav = { src: t, t: 0, z0: e.z, base: e.z === undefined ? .1 : e.z, cx: t.x, cy: t.y, ph: Math.random() * 6.3, sp: (Math.random() < .5 ? -1 : 1) * (.03 + Math.random() * .03) };
+          e.grav = { src: t, t: 0, z0: e.z, base: e.z === undefined ? .1 : e.z, x: e.x, y: e.y, ph: Math.random() * 6.3, ang: 0, sp: (Math.random() < .5 ? -1 : 1) * (.13 + Math.random() * .06) };
           if (e.z === undefined) e.z = .1;
           if (frame - (t.sndAt || -99) > 10) { t.sndAt = frame; beep(220 + Math.random() * 60, .25, "sine", .05); beep(660, .2, "triangle", .025); }   // 「フワン」
         }
@@ -8281,6 +8283,7 @@ function fps(root) {
       if (e.hit) e.hit--;
       if (e.dead) { e.dead--; continue; }
       if (timeStopT > 0) continue;   // 時が止まっている（倒れる途中の敵だけは倒れきる）
+      if (e.grav) { gravTick(e); continue; }   // 重力反転で空中にとらえられている（ボスも。動けない・攻撃できない）
       if (e.type === "snakeb") continue;   // 大蛇の胴は、頭（snakeTick）が動かす
       if (e.type === "snake") { snakeTick(e); continue; }
       if (e.type === "snakes") { if (!e.away) snkSmallTick(e); continue; }   // テスト用：小さい蛇
@@ -8298,7 +8301,6 @@ function fps(root) {
       e.t++;
       const vx = P.x - e.x, vy = P.y - e.y, d = Math.hypot(vx, vy) || 1;
       if (e.down) continue;   // 倒れているゾンビは動かない（さわってもダメージなし）
-      if (e.grav) { gravTick(e); continue; }   // 重力反転で空中にとらえられている（動けない・攻撃できない）
       if (e.type === "demon") { demonTick(e); continue; }
       if (e.type === "aot") { aotTick(e); continue; }
       if (e.type === "hand") { handTick(e); continue; }

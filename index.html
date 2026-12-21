@@ -4560,8 +4560,8 @@ function fps(root) {
     const hpBars = [];
     for (const { e, tX, tY } of list) {
       const spr = e.drop ? e.spr : spriteOf(e), scale = e.dead ? (e.mist ? 1 : e.dead / 24) : e.rise && !bzNew(e) && !(e.type === "snake" && e.emerge) ? 1 - e.rise / 40 : 1;   // 起き上がり中は下からのびる
-      const spin = e.grav ? Math.cos(e.grav.ang) : 1;   // 重力反転で回っている敵：幅をちぢめて、うら返す
-      const h = proj * e.size * .75 / tY * scale, w = h * spr.w / spr.h * Math.max(.06, Math.abs(spin));
+      const spin = e.grav ? Math.cos(e.grav.ang) : 1;   // 重力反転で回っている敵：たて方向に回る（高さをちぢめて、上下にうら返す。まんなかは動かない）
+      const hF = proj * e.size * .75 / tY * scale, h = hF * Math.max(.06, Math.abs(spin)), w = hF * spr.w / spr.h, spinUp = (hF - h) / 2;
       const floorY = H2 + proj * E / tY;
       const lift = e.z !== undefined ? proj * (e.z - .1 - (e.type === "snake" && snkNew() ? .06 : 0)) / tY : e.still ? 0 : e.drop ? (proj * .05 / tY) * (1 + Math.sin(frame * .1 + e.ph)) : e.float ? (proj * .14 / tY) * (1 + Math.sin(frame * .06 + e.ph)) * .5 : 0;
       const shake = e.type === "flesh" ? Math.sin(frame * .5) * w * .02 : 0;
@@ -4570,7 +4570,7 @@ function fps(root) {
       // 歩くと体が上下にゆれて、左右に少しかたむく
       const mq = e.mist && e.dead ? 1 - e.dead / MIST : 0;   // 霧になって消えていく
       const dk = e.morph ? (e.morph > 60 ? (150 - e.morph) / 90 : e.morph / 60) : 0;   // 変身：黒くなる
-      const top = floorY - h - lift - (wk ? Math.abs(sw) * h * .025 : 0) - mq * h * .18, cx = (RW / 2) * (1 + tX / tY) + shake + sw * w * .012, left = cx - w / 2;
+      const top = floorY - h - lift - spinUp - (wk ? Math.abs(sw) * h * .025 : 0) - mq * h * .18, cx = (RW / 2) * (1 + tX / tY) + shake + sw * w * .012, left = cx - w / 2;
       const x0 = Math.max(0, left | 0), x1 = Math.min(RW, (left + w) | 0);
       const sinkE = !e.drop && e.emerge && e.rise > 0 ? e.rise / (e.riseMax || 70) : 0;   // 地面から出てくる：床より下は見えない
       const topE = top + sinkE * h, y0 = Math.max(0, topE | 0), y1 = Math.min(RH, (topE + h) | 0, sinkE ? floorY | 0 : RH);
@@ -4580,9 +4580,9 @@ function fps(root) {
         // かべより奥は見えない。最後のボスだけは、かべ（屋根）より上の部分が見える
         const hid = tY >= zbuf[x]; if (hid && !e.giant && !e.tall && !(nv && !e.drop)) continue;   // 暗視中は、かべのむこうの敵も見える（tall＝とても大きい大蛇：かべより上は見える）
         const yEnd = hid && (e.giant || e.tall) ? Math.min(y1, wtop[x] | 0) : y1;
-        let gx = ((x - left) / w * spr.w) | 0; if (!e.flip !== !(spin < 0)) gx = spr.w - 1 - gx;
+        let gx = ((x - left) / w * spr.w) | 0; if (e.flip) gx = spr.w - 1 - gx;
         for (let y = y0; y < yEnd; y++) {
-          let gy = ((y - topE) / h * spr.h) | 0, gxx = gx; if (e.vflip) gy = spr.h - 1 - gy;
+          let gy = ((y - topE) / h * spr.h) | 0, gxx = gx; if (!e.vflip !== !(spin < 0)) gy = spr.h - 1 - gy;
           if (e.fade && hash(gx, gy, 91) < e.fade) continue;   // ナースが消える／あらわれる
           if (mq) gxx = Math.max(0, Math.min(spr.w - 1, gx + ((Math.sin(gy * .07 + frame * .09) * mq * spr.w * .06) | 0)));
           if (wk && gy > legY) {   // 足：左右の足を交互に上げて、前後にふる

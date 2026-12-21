@@ -706,7 +706,7 @@ function fps(root) {
       <div class="chr-sel" role="radiogroup" aria-label="キャラをえらぶ">
         <button type="button" class="chr" data-chr="hunter" role="radio"><img class="pic" src="chara/hunter.webp" alt="" draggable="false"><b>ハンター</b><span>体力 ♥4</span><small class="wlist"><span class="wl"><em>通常武器：</em>ハンドガン</span><span class="wl"><em>特殊武器：</em>マシンガン・ショットガン</span><span class="wl"><em>特殊アイテム：</em>シールド</span></small></button>
         <button type="button" class="chr" data-chr="brute" role="radio"><img class="pic" src="chara/gantetsu.webp" alt="" draggable="false"><b>ガンテツ</b><span>体力 ♥8</span><small class="wlist"><span class="wl"><em>通常武器：</em>ナイフ</span><span class="wl"><em>特殊武器：</em>ネイルガン・チェンソー</span><span class="wl"><em>必殺技：</em>1ゲーム3回</span></small></button>
-        <button type="button" class="chr" data-chr="eng" role="radio"><img class="pic pic-eng" src="chara/engineer.webp" alt="" draggable="false"><b>エンジニア</b><span>体力 ♥5</span><small class="wlist"><span class="wl"><em>通常武器：</em>パンチ</span><span class="wl"><em>タレット：</em>ガトリング</span><span class="wl"><em>特殊タレット：</em>二連ガトリング・ヒーラー</span></small></button>
+        <button type="button" class="chr" data-chr="eng" role="radio"><img class="pic pic-eng" src="chara/engineer.webp" alt="" draggable="false"><b>エンジニア</b><span>体力 ♥5</span><small class="wlist"><span class="wl"><em>通常武器：</em>パンチ</span><span class="wl"><em>タレット：</em>ガトリング</span><span class="wl"><em>特殊タレット：</em>ラジコン・重力反転</span></small></button>
         <button type="button" class="chr locked" data-chr="tokko" role="radio"><b>？？？</b><span>ロック中</span><small>ガンテツで WAVE 15 をクリアすると解放</small></button>
         <button type="button" class="chr locked" data-chr="spec" role="radio"><b>？？？</b><span>ロック中</span><small>ハンターでシールドを1プレイで10回使うと解放</small></button>
         <button type="button" class="chr" data-chr="demo" role="radio" hidden><b>デモンストレーション君</b><span>体力 ♥999（無敵）</span><small>テスト用：全部の武器が使える・弾は無限・攻撃5倍。音のチェック用</small></button>
@@ -2916,7 +2916,7 @@ function fps(root) {
   const TUR = {
     gat: { name: "ガトリング", life: 1200, shots: 1 },        // 20秒
     twin: { name: "ラジコン", life: 1080, shots: 2 },   // 中の名前は twin のまま：自分で操縦する小さなガトリング車（25秒）
-    heal: { name: "ヒーラー", life: 900, heal: true },        // 15秒
+    heal: { name: "重力反転", life: 330, heal: true },        // 中の名前は heal のまま：重力反転フィールド（5.5秒。まわりの敵を空中にとらえて、時間切れで落とす）
   };
   const TUR_RANGE = 8, TUR_DMG = .45, TUR_COOL = 9, TUR_MAX = 4, HEAL_R = 3, HEAL_EVERY = 300, HEAL_MAX = 4, CRATES = 4, SHIELD_TIME = 480, SHIELD_COST = 150;
   const DROP_RATE = .1;   // 敵が武器を落とす確率（10％）
@@ -4149,7 +4149,7 @@ function fps(root) {
       setTimeout(() => banner(t, true), 2600); setTimeout(() => SE("upgrade", () => [660, 880, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "square", .05), i * 90))), 2600);
     }
     if (chr === "eng" && [6, 11, 21].includes(wave)) {   // エンジニアの強化
-      const t = wave === 6 ? "強化！　敵がタレットに吸い寄せられる（タレットは12秒）" : wave === 11 ? "強化！　ラジコンのガトリングが速くなる" : "強化！　ヒーラーで最大体力も上がる";
+      const t = wave === 6 ? "強化！　敵がタレットに吸い寄せられる（タレットは12秒）" : wave === 11 ? "強化！　ラジコンのガトリングが速くなる" : "強化！　重力反転で落ちたときのダメージが大きくなる";
       setTimeout(() => banner(t, true), 2600); setTimeout(() => SE("upgrade", () => [660, 880, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "square", .05), i * 90))), 2600);
     }
     if (chr === "brute" && [6, 11, 21].includes(wave)) {   // ガンテツの強化
@@ -4614,7 +4614,7 @@ function fps(root) {
       gore = gore.filter(b => { b.x += b.vx; b.y += b.vy; b.vy += .16 * RW / 480; b.vx *= .96; return --b.life > 0; });
       for (const b of gore) { g.fillStyle = b.gr === 2 ? `rgb(${Math.min(255, b.c * 1.5) | 0},${Math.min(255, b.c * 1.3) | 0},${b.c * .2 | 0})` : b.gr ? `rgb(${b.c * .35 | 0},${Math.min(255, b.c * 1.25) | 0},${b.c * .12 | 0})` : `rgb(${b.c},${b.c * .06 | 0},${b.c * .08 | 0})`; g.fillRect(b.x | 0, b.y | 0, b.s, b.s); }
     }
-    drawRedCircles(); drawKnifeStreaks(); drawNailFx(); drawTurretFx();
+    drawRedCircles(); drawKnifeStreaks(); drawNailFx(); drawTurretFx(); drawGravFx();
     if (epi && epi.aot && epi.aot.dashFx > 0) drawAotDash(epi.aot, H2, E, dx, dy, plx, ply, invDet);   // 突進斬りのスピード線
     if (chr === "spec" && !cineOn()) drawSpecWorld();   // ボスの演出中は魔法陣を出さない
     if (nv || rcv) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "rgb(110,255,130)"; g.fillRect(0, 0, RW, RH); g.restore(); g.fillStyle = "rgba(40,255,90,.07)"; g.fillRect(0, 0, RW, RH); }   // 緑の暗視の視界
@@ -4934,6 +4934,55 @@ function fps(root) {
     g.globalAlpha = .25 * a; g.fillStyle = "#000"; for (let y = (frame * 3) % 6; y < RH; y += 6) g.fillRect(0, y, RW, 2);   // 走査線
     g.restore();
   }
+  // ===== エンジニア：重力反転（もとのヒーラー） =====
+  // 置いたところのまわり（半径 GRAV_R）の重力が反転して、入ったボス以外の敵が空中に浮いてとらえられる（動けない・攻撃できない）
+  // フィールドの時間が切れると、とらえられていた敵がいっせいに地面に落ちてダメージ
+  const GRAV_R = 3, GRAV_UP = 1.25, GRAV_DMG = 4;
+  const GRAV_NG = new Set(["snake", "snakeb", "snakes", "doctor", "labtank", "labbot", "demon", "aot", "hand", "shadow", "eye", "tent"]);
+  const gravOk = e => !e.dead && !e.away && !e.rise && !e.down && e.hp > 0 && !isBoss(e) && !e.giant && !e.proxy && !e.tall && !e.nfHide && !GRAV_NG.has(e.type);
+  function gravTick(e) {
+    const G = e.grav; G.t++;
+    if (!G.fall) {
+      const top = G.base + GRAV_UP + Math.sin(G.t * .07 + G.ph) * .08;
+      e.z += (top - e.z) * .06;                      // ゆっくり浮き上がる
+      e.x += (G.cx - e.x) * .004; e.y += (G.cy - e.y) * .004;   // 少しずつまんなかへ寄る
+      e.fa = (e.fa || 0) + G.sp;                     // くるくる回る
+      if (G.src.life <= 0 || !turrets.includes(G.src)) { G.fall = true; G.vz = 0; }   // 時間切れ：落ちる
+      return;
+    }
+    G.vz -= .014; e.z += G.vz;
+    if (e.z <= G.base) {   // 地面にたたきつけられる
+      if (G.z0 === undefined) delete e.z; else e.z = G.z0;
+      e.grav = null;
+      const dmg = GRAV_DMG * (engLv() >= 3 ? 1.5 : 1);
+      damage(e, dmg, true); e.hit = 6;
+      if (Math.hypot(e.x - P.x, e.y - P.y) < 9) { shakeT = Math.max(shakeT, 5); noise(.3, .3, 500); beep(60, .15, "sine", .06); }
+    }
+  }
+  function drawGravFx() {   // 重力反転のフィールド：床の紫の輪と、下から上へのぼる光のつぶ
+    const fs = turrets.filter(t => t.fl === curFl && TUR[t.type].heal && t.life > 0); if (!fs.length) return;
+    const dx = Math.cos(P.a), dy = Math.sin(P.a), plx = -dy * planeLen, ply = dx * planeLen, invDet = 1 / (plx * dy - dx * ply), H2 = horizon(), E = eye(), u = RW / 480;
+    const scr = (wx, wy, z) => { const q = project({ x: wx, y: wy }, dx, dy, plx, ply, invDet); return q.tY < .2 ? null : [RW / 2 * (1 + q.tX / q.tY), H2 + proj * (E - z) / q.tY, q.tY]; };
+    const vis = p => p && p[0] >= 0 && p[0] < RW && p[2] < zbuf[p[0] | 0] + .3;
+    g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (const t of fs) {
+      const fade = Math.min(1, t.life / 30), pulse = .7 + .3 * Math.sin(frame * .15);
+      for (const [rr, al, lw] of [[GRAV_R, .3, 7], [GRAV_R, .95, 2.4], [GRAV_R * .6, .45, 1.4]]) {   // 床の輪（外のぼんやりした光・外の線・内の線）
+        g.strokeStyle = `rgba(190,120,255,${al * fade * pulse})`; g.lineWidth = lw * u; g.beginPath(); let pen = false;
+        for (let k = 0; k <= 48; k++) {
+          const a = k / 48 * 6.283 + frame * .01, p = scr(t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr, 0);
+          if (p && vis(p)) { if (pen) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); pen = true; } else pen = false;
+        }
+        g.stroke();
+      }
+      for (const q of t.pt || []) {   // のぼる光のつぶ
+        const a = scr(q.x, q.y, q.z), b = scr(q.x, q.y, Math.max(0, q.z - .14)); if (!a || !b || !vis(a)) continue;
+        const al = Math.min(1, q.z * 3) * (1 - q.z / 1.9) * fade;
+        g.strokeStyle = `rgba(220,180,255,${.85 * al})`; g.lineWidth = Math.max(1, 1.4 * u / Math.max(.6, a[2] * .5)); g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(a[0], a[1]); g.stroke();
+      }
+    }
+    g.restore();
+  }
   const knifeArt = () => KN.ok && arms[cur] && (arms[cur].id === "knife" || arms[cur].id === "saw");   // チェンソーも、ナイフと同じ横線の照準
   function drawKnife(m, bobY) {
     const p = knifeT > 0 ? 1 - knifeT / 18 : 0, sw = knifeT > 0 ? Math.sin(p * Math.PI) : 0;
@@ -5145,7 +5194,7 @@ function fps(root) {
     else cntEl.innerHTML = `<b class="${a.ammo === 0 ? "empty" : ""}">${a.ammo}</b> / ${a.reserve === Infinity ? "∞" : a.reserve}`;
     if (rocketReady && (chr === "hunter" || chr === "demo") && cur === "pistol") { wnameEl.textContent = "ロケットランチャー"; cntEl.innerHTML = "<b>1</b> 発"; }
     if (C().eng) {
-      orbnEl.innerHTML = ["gat", "twin", "heal"].map(k => `<span class="${k === tSel ? "sel" : ""}">${k === "gat" ? "ガトリング" : k === "twin" ? "ラジコン" : "ヒール"}×${tInv[k]}</span>`).join(" ") + (coarse ? "" : "<br>Q えらぶ　T 置く");
+      orbnEl.innerHTML = ["gat", "twin", "heal"].map(k => `<span class="${k === tSel ? "sel" : ""}">${k === "gat" ? "ガトリング" : k === "twin" ? "ラジコン" : "重力"}×${tInv[k]}</span>`).join(" ") + (coarse ? "" : "<br>Q えらぶ　T 置く");
       orbBtn.textContent = "置く"; orbBtn.classList.toggle("empty", tInv[tSel] <= 0);
     } else if (C().spec) {
       orbnEl.textContent = (specFinal() ? `氷の流星群${coarse ? "" : "（X）"} ` + (iceT > 0 ? "発動中" : iceCd > 0 ? `あと${Math.ceil(iceCd / 60)}秒` : "OK") : `球×${ballN}${coarse ? "" : "（X）"}`) + `　時止め×${tstopN}${coarse ? "" : "（F）"}` + (timeStopT > 0 ? `　停止中 ${Math.ceil(timeStopT / 60)}秒` : "");
@@ -5580,7 +5629,7 @@ function fps(root) {
     if (cell(x, y)) { beep(150, .08, "square", .04); return; }
     tInv[tSel]--;
     turrets.push({ x, y, fl: curFl, type: tSel, life: engLv() >= 1 ? Math.min(TUR[tSel].life, LURE_LIFE) : TUR[tSel].life, cool: 30, fire: 0, healT: 0, healed: 0 });
-    if (TUR[tSel].heal && engLv() >= 3 && Math.random() < .5) {   // 強化ヒーラー：50％で、まわりに木箱が3個落ちてくる
+    if (false && TUR[tSel].heal && engLv() >= 3 && Math.random() < .5) {   // （前のヒーラーの強化。重力反転では使わない）
       let n = 0;
       for (let k = 0; k < 60 && n < 3; k++) { const a = Math.random() * Math.PI * 2, r = 1 + Math.random() * (HEAL_R - 1), cx = x + Math.cos(a) * r, cy = y + Math.sin(a) * r; if (!cell(cx, cy) && Math.hypot(cx - P.x, cy - P.y) > .8) { crates.push({ x: cx, y: cy, fl: curFl, hp: 2, hit: 0 }); n++; } }
       if (n) luck(`ラッキー！ 木箱が${n}個落ちてきた`);
@@ -5617,29 +5666,16 @@ function fps(root) {
       }
       if (t.life <= 0) { if (t.fl === curFl) { noise(.2, .15, 800); } return false; }
       if (t.fl !== curFl) return true;
-      if (TUR[t.type].heal) {
-        // ヒーラー：光の範囲にいると回復（ふつう：5秒ごとにハート1・1台で4回まで）
-        if (nsOn) {   // 新しいシステム（テスト用・デモ版）：光の範囲にいるあいだ、ジワジワ回復（1台で♥5つぶんまで。♥1つ＝2秒）
-          if (Math.hypot(P.x - t.x, P.y - t.y) < HEAL_R && t.healed < 5 * U() && state === "play") {
-            if (++t.healT >= 12) {   // 0.2秒ごとに♥1/10
-              t.healT = 0;
-              if (life < maxLife) { life = Math.min(maxLife, life + 1); t.healed++; t.on = 8; }
-              else if (engLv() >= 3) { t.over = (t.over || 0) + 1; t.healed++; t.on = 8; if (t.over >= U()) { t.over = 0; maxLife += U(); life += U(); banner("♥ 最大体力 +1"); [784, 1047, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "triangle", .06), i * 80)); } }   // 強化ヒーラー：満タンでも上がる
-              hud();
-              if (t.on && frame - (t.sndAt || -99) >= 30) { t.sndAt = frame; beep(880 + (t.healed % 5) * 60, .06, "triangle", .035); }
-              if (t.on && frame - (t.banAt || -999) >= 150) { t.banAt = frame; banner("♥ 回復中…"); }
-            }
-          } else t.healT = 0;
-          if (t.on) t.on--;
-          return true;
+      if (TUR[t.type].heal) {   // 重力反転：範囲に入ったボス以外の敵を空中にとらえる（時間切れで落ちてダメージ）
+        if (state !== "play") return true;
+        for (const e of enemies) {
+          if (e.grav || !gravOk(e) || Math.hypot(e.x - t.x, e.y - t.y) > GRAV_R + (e.hitW || .3)) continue;
+          e.grav = { src: t, t: 0, z0: e.z, base: e.z === undefined ? .1 : e.z, cx: t.x, cy: t.y, ph: Math.random() * 6.3, sp: (Math.random() < .5 ? -1 : 1) * (.03 + Math.random() * .03) };
+          if (e.z === undefined) e.z = .1;
+          if (frame - (t.sndAt || -99) > 10) { t.sndAt = frame; beep(220 + Math.random() * 60, .25, "sine", .05); beep(660, .2, "triangle", .025); }   // 「フワン」
         }
-        if (Math.hypot(P.x - t.x, P.y - t.y) < HEAL_R && t.healed < HEAL_MAX) {
-          if (++t.healT >= HEAL_EVERY) {
-            t.healT = 0;
-            if (life < maxLife) { life = Math.min(maxLife, life + U()); t.healed++; hud(); banner("♥ 回復"); [784, 1047].forEach((f, i) => setTimeout(() => beep(f, .1, "triangle", .06), i * 80)); }
-            else if (engLv() >= 3) { maxLife += U(); life += U(); t.healed++; hud(); banner("♥ 最大体力 +1"); [784, 1047, 1320].forEach((f, i) => setTimeout(() => beep(f, .1, "triangle", .06), i * 80)); }   // 強化ヒーラー：満タンでも上がる
-          }
-        }
+        t.pt = t.pt || []; for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * GRAV_R; t.pt.push({ x: t.x + Math.cos(a) * r, y: t.y + Math.sin(a) * r, z: 0, v: .02 + Math.random() * .03 }); }   // 下から上へのぼる光のつぶ
+        t.pt = t.pt.filter(q => (q.z += q.v) < 1.9);
         return true;
       }
       if (t.cool > 0) return true;
@@ -8237,6 +8273,7 @@ function fps(root) {
       e.t++;
       const vx = P.x - e.x, vy = P.y - e.y, d = Math.hypot(vx, vy) || 1;
       if (e.down) continue;   // 倒れているゾンビは動かない（さわってもダメージなし）
+      if (e.grav) { gravTick(e); continue; }   // 重力反転で空中にとらえられている（動けない・攻撃できない）
       if (e.type === "demon") { demonTick(e); continue; }
       if (e.type === "aot") { aotTick(e); continue; }
       if (e.type === "hand") { handTick(e); continue; }
